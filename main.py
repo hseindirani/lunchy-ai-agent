@@ -1,6 +1,5 @@
-from product import Product
+from sales import get_daily_revenue
 
-product = Product("Chicken Sandwich", 65.0, 40)
+revenue = get_daily_revenue()
 
-print(product.name)
-print(product.calculate_revenue())
+print(f"Daily revenue: {revenue} DKK")

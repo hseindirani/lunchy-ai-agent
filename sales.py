@@ -23,3 +23,14 @@ def calculate_revenue(price: float, quantity: int) -> float:
 
 def get_daily_sales() -> list[dict]:
     return products
+
+def get_daily_revenue() -> float:
+    total_revenue = 0.0
+
+    for product in get_daily_sales():
+        total_revenue += calculate_revenue(
+            product["price"],
+            product["quantity_sold"]
+        )
+
+    return total_revenue
