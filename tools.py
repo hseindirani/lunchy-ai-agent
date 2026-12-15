@@ -8,7 +8,7 @@ from sales import (
 tools = [
     {
         "name": "get_daily_revenue",
-        "description": "Returns the total daily revenue for Lunchy in DKK.",
+        "description": "Returns today's total sales revenue in DKK.",
         "input_schema": {
             "type": "object",
             "properties": {},
@@ -17,7 +17,7 @@ tools = [
     },
     {
         "name": "get_daily_sales",
-        "description": "Returns today's sales records, including product names, prices and quantities sold.",
+        "description": "Returns today's sales summary per product, including product name, quantity sold and total revenue in DKK.",
         "input_schema": {
             "type": "object",
             "properties": {},
@@ -26,7 +26,7 @@ tools = [
     },
     {
         "name": "get_best_selling_product",
-        "description": "Returns today's best-selling product based on quantity sold.",
+        "description": "Returns today's best-selling product based on quantity sold, including its total revenue in DKK.",
         "input_schema": {
             "type": "object",
             "properties": {},
@@ -35,7 +35,7 @@ tools = [
     },
     {
         "name": "get_product_sales",
-        "description": "Returns today's sales information for a specific product.",
+        "description": "Returns today's quantity sold and total revenue in DKK for a specific product.",
         "input_schema": {
             "type": "object",
             "properties": {
