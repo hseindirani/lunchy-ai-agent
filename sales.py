@@ -34,3 +34,17 @@ def get_daily_revenue() -> float:
         )
 
     return total_revenue
+
+def get_best_selling_product() -> dict:
+    return max(
+        get_daily_sales(),
+        key=lambda product: product["quantity_sold"]
+    )
+
+
+def get_product_sales(product_name: str) -> dict:
+    for product in get_daily_sales():
+        if product["name"].lower() == product_name.lower():
+            return product
+
+    raise ValueError(f"Product not found: {product_name}")

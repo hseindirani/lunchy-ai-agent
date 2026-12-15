@@ -1,5 +1,13 @@
-from sales import get_daily_revenue
+from tools import tool_registry
 
-revenue = get_daily_revenue()
+tool_name = "get_product_sales"
 
-print(f"Daily revenue: {revenue} DKK")
+arguments = {
+    "product_name": "Milkshake"
+}
+
+function = tool_registry[tool_name]
+
+result = function(**arguments)
+
+print(result)
