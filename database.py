@@ -1,7 +1,7 @@
 import os
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, URL, text
-from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 load_dotenv()
 
@@ -15,6 +15,7 @@ database_url = URL.create(
 )
 
 engine = create_engine(database_url)
+SessionLocal = sessionmaker(bind=engine)
 class Base(DeclarativeBase):
     pass
 

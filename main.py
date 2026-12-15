@@ -1,3 +1,10 @@
-from database import test_connection
+from sqlalchemy import select
+from database import SessionLocal
+from models.category import Category
 
-test_connection()
+with SessionLocal() as session:
+    statement = select(Category)
+    categories = session.scalars(statement).all()
+
+    for category in categories:
+        print(category.id, category.name)
