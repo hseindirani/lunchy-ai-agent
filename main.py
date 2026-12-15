@@ -1,31 +1,39 @@
-from sales import (
-    get_sales,
-    get_revenue,
-    get_best_selling_product,
-    get_product_sales
+from inventory import (
+    get_inventory,
+    get_ingredient_stock,
+    get_low_stock,
+    get_product_availability,
+    get_ingredient_consumption
 )
 
-start_date = "2026-12-07"
-end_date = "2026-12-13"
 
-print("\n1. Weekly sales:")
-for product in get_sales(start_date, end_date):
-    print(product)
+print("\n1. Current inventory:")
+for ingredient in get_inventory():
+    print(ingredient)
 
-print("\n2. Weekly revenue:")
-print(get_revenue(start_date, end_date), "DKK")
 
-print("\n3. Best-selling product:")
-print(get_best_selling_product(start_date, end_date))
+print("\n2. Chicken stock:")
+print(get_ingredient_stock("Chicken"))
 
-print("\n4. House Chicken sales:")
-print(get_product_sales("House Chicken", start_date, end_date))
 
-print("\n5. Today's revenue:")
-print(get_revenue("2026-12-15", "2026-12-15"), "DKK")
+print("\n3. Low-stock ingredients:")
+for ingredient in get_low_stock():
+    print(ingredient)
 
-print("\n6. Invalid date range:")
+
+print("\n4. House Chicken availability:")
+print(get_product_availability("House Chicken"))
+
+
+print("\n5. Last week's ingredient consumption:")
+for ingredient in get_ingredient_consumption(
+    "2026-12-07", "2026-12-13"
+):
+    print(ingredient)
+
+
+print("\n6. Unknown ingredient:")
 try:
-    get_revenue("2026-12-13", "2026-12-07")
+    get_ingredient_stock("Unknown")
 except ValueError as error:
     print(error)

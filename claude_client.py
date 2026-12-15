@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 load_dotenv()
 
 client = Anthropic()
+
 current_date = datetime.now(
     ZoneInfo("Europe/Copenhagen")
 ).date().isoformat()
@@ -38,7 +39,7 @@ for iteration in range(max_iterations):
 
     response = client.messages.create(
         model="claude-haiku-5-5",
-        max_tokens=500,
+        max_tokens=1500,
         system=system_prompt,
         tools=tools,
         messages=messages
@@ -49,6 +50,10 @@ for iteration in range(max_iterations):
             if block.type == "text":
                 print("Lunchy AI:", block.text)
 
+        break
+
+    if response.stop_reason == "max_tokens":
+        print("Response exceeded the configured output token limit.")
         break
 
     if response.stop_reason != "tool_use":
