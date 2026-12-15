@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, date, time, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
@@ -10,14 +10,28 @@ from models.sale import Sale
 from models.sale_item import SaleItem
 
 
-def get_daily_sales() -> list[dict]:
+def get_date_range(start_date: str, end_date: str):
     timezone = ZoneInfo("Europe/Copenhagen")
 
-    start_of_day = datetime.now(timezone).replace(
-        hour=0, minute=0, second=0, microsecond=0
+    start = date.fromisoformat(start_date)
+    end = date.fromisoformat(end_date)
+
+    if start > end:
+        raise ValueError("Start date cannot be after end date.")
+
+    start_datetime = datetime.combine(
+        start, time.min, tzinfo=timezone
     )
 
-    end_of_day = start_of_day + timedelta(days=1)
+    end_datetime = datetime.combine(
+        end + timedelta(days=1), time.min, tzinfo=timezone
+    )
+
+    return start_datetime, end_datetime
+
+
+def get_sales(start_date: str, end_date: str) -> list[dict]:
+    start, end = get_date_range(start_date, end_date)
 
     with SessionLocal() as session:
         statement = (
@@ -32,8 +46,8 @@ def get_daily_sales() -> list[dict]:
             .join(Product, SaleItem.product_id == Product.id)
             .join(Sale, SaleItem.sale_id == Sale.id)
             .where(
-                Sale.created_at >= start_of_day,
-                Sale.created_at < end_of_day
+                Sale.created_at >= start,
+                Sale.created_at < end
             )
             .group_by(Product.id, Product.name)
             .order_by(Product.name)
@@ -51,18 +65,23 @@ def get_daily_sales() -> list[dict]:
         ]
 
 
-def get_daily_revenue() -> Decimal:
+def get_revenue(start_date: str, end_date: str) -> Decimal:
     return sum(
-        (product["revenue"] for product in get_daily_sales()),
+        (
+            product["revenue"]
+            for product in get_sales(start_date, end_date)
+        ),
         Decimal("0.00")
     )
 
 
-def get_best_selling_product() -> dict:
-    products = get_daily_sales()
+def get_best_selling_product(
+    start_date: str, end_date: str
+) -> dict:
+    products = get_sales(start_date, end_date)
 
     if not products:
-        raise ValueError("No sales recorded today.")
+        raise ValueError("No sales recorded for this period.")
 
     return max(
         products,
@@ -70,9 +89,13 @@ def get_best_selling_product() -> dict:
     )
 
 
-def get_product_sales(product_name: str) -> dict:
-    for product in get_daily_sales():
+def get_product_sales(
+    product_name: str, start_date: str, end_date: str
+) -> dict:
+    for product in get_sales(start_date, end_date):
         if product["name"].lower() == product_name.lower():
             return product
 
-    raise ValueError(f"No sales recorded today for: {product_name}")
+    raise ValueError(
+        f"No sales recorded for {product_name} in this period."
+    )

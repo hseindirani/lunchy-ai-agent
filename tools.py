@@ -1,56 +1,73 @@
 from sales import (
-    get_daily_revenue,
-    get_daily_sales,
+    get_revenue,
+    get_sales,
     get_best_selling_product,
     get_product_sales
 )
 
+date_properties = {
+    "start_date": {
+        "type": "string",
+        "description": "Start date in YYYY-MM-DD format, inclusive."
+    },
+    "end_date": {
+        "type": "string",
+        "description": "End date in YYYY-MM-DD format, inclusive."
+    }
+}
+
 tools = [
     {
-        "name": "get_daily_revenue",
-        "description": "Returns today's total sales revenue in DKK.",
+        "name": "get_revenue",
+        "description": "Returns total sales revenue in DKK for a specified date range.",
         "input_schema": {
             "type": "object",
-            "properties": {},
-            "required": []
+            "properties": date_properties,
+            "required": ["start_date", "end_date"]
         }
     },
     {
-        "name": "get_daily_sales",
-        "description": "Returns today's sales summary per product, including product name, quantity sold and total revenue in DKK.",
+        "name": "get_sales",
+        "description": "Returns sales per product, including quantity sold and total revenue in DKK for a specified date range.",
         "input_schema": {
             "type": "object",
-            "properties": {},
-            "required": []
+            "properties": date_properties,
+            "required": ["start_date", "end_date"]
         }
     },
     {
         "name": "get_best_selling_product",
-        "description": "Returns today's best-selling product based on quantity sold, including its total revenue in DKK.",
+        "description": "Returns the best-selling product by quantity sold for a specified date range.",
         "input_schema": {
             "type": "object",
-            "properties": {},
-            "required": []
+            "properties": date_properties,
+            "required": ["start_date", "end_date"]
         }
     },
     {
         "name": "get_product_sales",
-        "description": "Returns today's quantity sold and total revenue in DKK for a specific product.",
+        "description": "Returns quantity sold and revenue in DKK for a specific product within a specified date range.",
         "input_schema": {
             "type": "object",
             "properties": {
+                **date_properties,
                 "product_name": {
                     "type": "string",
                     "description": "The name of the product."
                 }
             },
-            "required": ["product_name"]
+            "required": [
+                "product_name",
+                "start_date",
+                "end_date"
+            ]
         }
     }
 ]
+
 tool_registry = {
-    "get_daily_revenue": get_daily_revenue,
-    "get_daily_sales": get_daily_sales,
+    "get_revenue": get_revenue,
+    "get_sales": get_sales,
     "get_best_selling_product": get_best_selling_product,
     "get_product_sales": get_product_sales
 }

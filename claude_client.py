@@ -1,16 +1,26 @@
 from anthropic import Anthropic
 from dotenv import load_dotenv
 from tools import tools, tool_registry
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 load_dotenv()
 
 client = Anthropic()
+current_date = datetime.now(
+    ZoneInfo("Europe/Copenhagen")
+).date().isoformat()
 
 system_prompt = (
     "You are Lunchy's business assistant. "
     "You help manage sales, inventory and business operations. "
     "Keep your answers short and professional. "
-    "Never invent business data."
+    "Never invent business data. "
+    f"Today's date is {current_date}. "
+    "The business timezone is Europe/Copenhagen. "
+    "Weeks start on Monday and end on Sunday. "
+    "When using sales tools, provide dates in YYYY-MM-DD format. "
+    "Both start and end dates are inclusive."
 )
 
 user_input = input("You: ")
@@ -55,7 +65,7 @@ for iteration in range(max_iterations):
     for block in response.content:
         if block.type == "tool_use":
 
-            print("Executing tool:", block.name)
+            print("Executing tool:", block.name, block.input)
 
             try:
                 function = tool_registry[block.name]
