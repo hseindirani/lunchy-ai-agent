@@ -1,4 +1,5 @@
 from agent.orchestrator import AgentOrchestrator
+from agent.exceptions import AgentError
 
 
 def main():
@@ -24,9 +25,12 @@ def main():
             print("Conversation reset.")
             continue
 
-        response = agent.run(user_input)
+        try:
+            response = agent.run(user_input)
+            print("Lunchy AI:", response)
 
-        print("Lunchy AI:", response)
+        except AgentError as error:
+            print("Lunchy AI:", str(error))
 
 
 if __name__ == "__main__":

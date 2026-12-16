@@ -2,6 +2,7 @@ from agent.client import ClaudeClient
 from agent.prompts import build_system_prompt
 from tools import tools, tool_registry
 from agent.serialization import serialize_tool_result
+from sqlalchemy.exc import SQLAlchemyError
 
 
 class AgentOrchestrator:
@@ -105,5 +106,11 @@ class AgentOrchestrator:
         except (ValueError, TypeError) as error:
             return {
                 "content": str(error),
+                "is_error": True
+            }
+
+        except SQLAlchemyError:
+            return {
+                "content": "Unable to retrieve business data due to a database error.",
                 "is_error": True
             }

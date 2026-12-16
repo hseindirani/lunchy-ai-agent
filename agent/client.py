@@ -1,6 +1,17 @@
 import os
-from anthropic import Anthropic
+
+from anthropic import (
+    Anthropic,
+    AuthenticationError,
+    RateLimitError,
+    APITimeoutError,
+    APIConnectionError,
+    APIStatusError,
+    APIError
+)
+
 from dotenv import load_dotenv
+from agent.exceptions import AgentAPIError
 
 load_dotenv()
 
@@ -8,16 +19,65 @@ load_dotenv()
 class ClaudeClient:
 
     def __init__(self):
-        self.client = Anthropic()
-        self.model = os.getenv("ANTHROPIC_MODEL", "claude-haiku-5-5")
-        self.max_tokens = int(os.getenv("ANTHROPIC_MAX_TOKENS", "1500"))
+
+        self.model = os.getenv(
+            "ANTHROPIC_MODEL", "claude-haiku-5-5"
+        )
+
+        self.max_tokens = int(
+            os.getenv("ANTHROPIC_MAX_TOKENS", "1500")
+        )
+
+        self.timeout = float(
+            os.getenv("ANTHROPIC_TIMEOUT", "30")
+        )
+
+        self.max_retries = int(
+            os.getenv("ANTHROPIC_MAX_RETRIES", "2")
+        )
+
+        self.client = Anthropic(
+            timeout=self.timeout,
+            max_retries=self.max_retries
+        )
 
     def send_message(self, messages: list, system_prompt: str, tools: list):
 
-        return self.client.messages.create(
-            model=self.model,
-            max_tokens=self.max_tokens,
-            system=system_prompt,
-            tools=tools,
-            messages=messages
-        )
+        try:
+            return self.client.messages.create(
+                model=self.model,
+                max_tokens=self.max_tokens,
+                system=system_prompt,
+                tools=tools,
+                messages=messages
+            )
+
+        except AuthenticationError as error:
+            raise AgentAPIError(
+                "Claude API authentication failed. Check your API key."
+            ) from error
+
+        except RateLimitError as error:
+            raise AgentAPIError(
+                "Claude API rate limit reached. Please try again later."
+            ) from error
+
+        except APITimeoutError as error:
+            raise AgentAPIError(
+                "Claude API request timed out."
+            ) from error
+
+        except APIConnectionError as error:
+            raise AgentAPIError(
+                "Unable to connect to the Claude API."
+            ) from error
+
+        except APIStatusError as error:
+            raise AgentAPIError(
+                f"Claude API returned an error (HTTP {error.status_code})."
+            ) from error
+
+        except APIError as error:
+            raise AgentAPIError(
+                "An unexpected Claude API error occurred."
+            ) from error
