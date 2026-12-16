@@ -1,49 +1,52 @@
-from concurrent.futures import ThreadPoolExecutor
-from decimal import Decimal
-from stock_operations import (
-    record_stock_movement,
-    get_stock_movements
-)
-from inventory import get_ingredient_stock
+from sqlalchemy import select, func
+from database import SessionLocal
+from models.sale import Sale
+from models.sale_item import SaleItem
+from models.stock_movement import StockMovement
+from sale_operations import record_sale
+from inventory import get_inventory
 
 
-def record_delivery(quantity: Decimal):
-    return record_stock_movement(
-        ingredient_name="Chicken",
-        quantity=quantity,
-        movement_type="delivery",
-        notes="Concurrency test delivery"
-    )
+def get_record_counts():
+    with SessionLocal() as session:
+        return {
+            "sales": session.scalar(
+                select(func.count()).select_from(Sale)
+            ),
+            "sale_items": session.scalar(
+                select(func.count()).select_from(SaleItem)
+            ),
+            "stock_movements": session.scalar(
+                select(func.count()).select_from(StockMovement)
+            )
+        }
 
 
-before = get_ingredient_stock("Chicken")["quantity"]
-movements_before = len(get_stock_movements("Chicken"))
+stock_before = get_inventory()
+counts_before = get_record_counts()
 
-print("Initial stock:", before)
+print("Records before:", counts_before)
 
-with ThreadPoolExecutor(max_workers=2) as executor:
+try:
+    record_sale([
+        {"product_name": "House Chicken", "quantity": 1},
+        {"product_name": "Oreo", "quantity": 20}
+    ])
 
-    first = executor.submit(
-        record_delivery, Decimal("1000")
-    )
+except ValueError as error:
+    print("Sale rejected:", error)
 
-    second = executor.submit(
-        record_delivery, Decimal("2000")
-    )
-
-    print("First delivery:", first.result())
-    print("Second delivery:", second.result())
+else:
+    raise AssertionError("The sale should have failed.")
 
 
-after = get_ingredient_stock("Chicken")["quantity"]
-movements_after = len(get_stock_movements("Chicken"))
+stock_after = get_inventory()
+counts_after = get_record_counts()
 
-expected = before + Decimal("3000")
+print("Records after:", counts_after)
 
-print("Expected stock:", expected)
-print("Actual stock:", after)
+assert stock_before == stock_after
+assert counts_before == counts_after
 
-assert after == expected
-assert movements_after == movements_before + 2
-
-print("Concurrency test passed.")
+print("All inventory quantities remain unchanged.")
+print("Sale rollback test passed.")

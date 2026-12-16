@@ -1,5 +1,6 @@
 from decimal import Decimal
 from sqlalchemy import select, func
+from sqlalchemy.orm import Session
 from database import SessionLocal
 from models.ingredient import Ingredient
 from models.stock import Stock
@@ -7,6 +8,24 @@ from models.stock_movement import StockMovement
 
 
 def record_stock_movement(
+    ingredient_name: str,
+    quantity: Decimal,
+    movement_type: str,
+    notes: str | None = None
+) -> dict:
+
+    with SessionLocal.begin() as session:
+        return apply_stock_movement(
+            session,
+            ingredient_name,
+            quantity,
+            movement_type,
+            notes
+        )
+
+
+def apply_stock_movement(
+    session: Session,
     ingredient_name: str,
     quantity: Decimal,
     movement_type: str,
@@ -32,51 +51,49 @@ def record_stock_movement(
     if movement_type in {"sale", "waste"} and quantity > 0:
         raise ValueError("Sale and waste quantities must be negative.")
 
-    with SessionLocal.begin() as session:
-
-        ingredient = session.scalar(
-            select(Ingredient).where(
-                func.lower(Ingredient.name) == ingredient_name.lower()
-            )
+    ingredient = session.scalar(
+        select(Ingredient).where(
+            func.lower(Ingredient.name) == ingredient_name.lower()
         )
+    )
 
-        if ingredient is None:
-            raise ValueError(f"Ingredient not found: {ingredient_name}")
+    if ingredient is None:
+        raise ValueError(f"Ingredient not found: {ingredient_name}")
 
-        stock = session.scalar(
-            select(Stock)
-            .where(Stock.ingredient_id == ingredient.id)
-            .with_for_update()
-        )
+    stock = session.scalar(
+        select(Stock)
+        .where(Stock.ingredient_id == ingredient.id)
+        .with_for_update()
+    )
 
-        if stock is None:
-            raise ValueError(f"No stock record found for: {ingredient_name}")
+    if stock is None:
+        raise ValueError(f"No stock record found for: {ingredient_name}")
 
-        previous_quantity = stock.quantity
-        new_quantity = previous_quantity + quantity
+    previous_quantity = stock.quantity
+    new_quantity = previous_quantity + quantity
 
-        if new_quantity < 0:
-            raise ValueError("Insufficient stock.")
+    if new_quantity < 0:
+        raise ValueError("Insufficient stock.")
 
-        stock.quantity = new_quantity
+    stock.quantity = new_quantity
 
-        movement = StockMovement(
-            ingredient_id=ingredient.id,
-            quantity=quantity,
-            movement_type=movement_type,
-            notes=notes
-        )
+    movement = StockMovement(
+        ingredient_id=ingredient.id,
+        quantity=quantity,
+        movement_type=movement_type,
+        notes=notes
+    )
 
-        session.add(movement)
+    session.add(movement)
 
-        return {
-            "ingredient": ingredient.name,
-            "unit": ingredient.unit,
-            "movement_type": movement_type,
-            "previous_quantity": previous_quantity,
-            "quantity_change": quantity,
-            "new_quantity": new_quantity
-        }
+    return {
+        "ingredient": ingredient.name,
+        "unit": ingredient.unit,
+        "movement_type": movement_type,
+        "previous_quantity": previous_quantity,
+        "quantity_change": quantity,
+        "new_quantity": new_quantity
+    }
 
 
 def get_stock_movements(
