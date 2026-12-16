@@ -1,6 +1,7 @@
 from agent.client import ClaudeClient
 from agent.prompts import build_system_prompt
 from tools import tools, tool_registry
+from agent.serialization import serialize_tool_result
 
 
 class AgentOrchestrator:
@@ -97,7 +98,7 @@ class AgentOrchestrator:
             result = function(**tool_input)
 
             return {
-                "content": str(result),
+                "content": serialize_tool_result(result),
                 "is_error": False
             }
 
