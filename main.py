@@ -5,11 +5,28 @@ def main():
 
     agent = AgentOrchestrator()
 
-    user_input = input("You: ")
+    print("Welcome to Lunchy AI!")
+    print("Type 'exit' to quit or 'reset' to start a new conversation.")
 
-    response = agent.run(user_input)
+    while True:
 
-    print("Lunchy AI:", response)
+        user_input = input("\nYou: ").strip()
+
+        if not user_input:
+            continue
+
+        if user_input.lower() == "exit":
+            print("Goodbye!")
+            break
+
+        if user_input.lower() == "reset":
+            agent.reset_conversation()
+            print("Conversation reset.")
+            continue
+
+        response = agent.run(user_input)
+
+        print("Lunchy AI:", response)
 
 
 if __name__ == "__main__":

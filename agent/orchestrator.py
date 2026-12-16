@@ -8,15 +8,19 @@ class AgentOrchestrator:
     def __init__(self):
         self.client = ClaudeClient()
         self.max_iterations = 5
+        self.messages = []
+
+    def reset_conversation(self):
+        self.messages.clear()
 
     def run(self, user_input: str) -> str:
 
-        messages = [
-            {
-                "role": "user",
-                "content": user_input
-            }
-        ]
+        messages = self.messages.copy()
+
+        messages.append({
+            "role": "user",
+            "content": user_input
+        })
 
         system_prompt = build_system_prompt()
 
@@ -29,6 +33,14 @@ class AgentOrchestrator:
             )
 
             if response.stop_reason == "end_turn":
+
+                messages.append({
+                    "role": "assistant",
+                    "content": response.content
+                })
+
+                self.messages = messages
+
                 return "\n".join(
                     block.text
                     for block in response.content
