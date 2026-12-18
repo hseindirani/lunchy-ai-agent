@@ -1,4 +1,5 @@
 import os
+import json
 
 from dotenv import load_dotenv
 from sqlalchemy.exc import SQLAlchemyError
@@ -6,7 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from agent.client import ClaudeClient
 from agent.prompts import build_system_prompt
 from agent.serialization import serialize_tool_result
-from agent.exceptions import AgentError
+from agent.exceptions import AgentError, EmbeddingError
 from tools import tools, tool_registry
 
 load_dotenv()
@@ -148,7 +149,7 @@ class AgentOrchestrator:
 
                 tool_signature = (
                     block.name,
-                    tuple(sorted(block.input.items()))
+                    json.dumps(block.input, sort_keys=True)
                 )
 
                 if database_failed:
@@ -215,6 +216,13 @@ class AgentOrchestrator:
             return {
                 "content": serialize_tool_result(result),
                 "is_error": False
+            }
+
+        except EmbeddingError as error:
+            return {
+                "content": str(error),
+                "is_error": True,
+                "error_type": "embedding_error"
             }
 
         except (ValueError, TypeError) as error:

@@ -13,6 +13,8 @@ from inventory import (
     get_ingredient_consumption
 )
 
+from rag.retrieval import search_knowledge
+
 
 date_properties = {
     "start_date": {
@@ -125,7 +127,31 @@ tools = [
             "properties": date_properties,
             "required": ["start_date", "end_date"]
         }
+    },
+    {
+    "name": "search_knowledge",
+    "description": (
+        "Searches Lunchy's internal knowledge base for relevant "
+        "supplier agreements, purchasing policies, inventory "
+        "guidelines and store operating procedures. "
+        "Returns document content, source references and "
+        "semantic similarity scores."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "query": {
+                "type": "string",
+                "description": (
+                    "A focused natural language search query "
+                    "describing the business information needed."
+                )
+            }
+        },
+        "required": ["query"]
     }
+}
+    
 ]
 
 
@@ -138,5 +164,6 @@ tool_registry = {
     "get_ingredient_stock": get_ingredient_stock,
     "get_low_stock": get_low_stock,
     "get_product_availability": get_product_availability,
-    "get_ingredient_consumption": get_ingredient_consumption
+    "get_ingredient_consumption": get_ingredient_consumption,
+    "search_knowledge": search_knowledge
 }

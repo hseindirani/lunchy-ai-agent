@@ -4,3 +4,7 @@ class AgentError(Exception):
 
 class AgentAPIError(AgentError):
     pass
+
+
+class EmbeddingError(AgentError):
+    pass
