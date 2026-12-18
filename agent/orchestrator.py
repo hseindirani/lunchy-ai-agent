@@ -1,22 +1,23 @@
 import os
 import json
+import asyncio
 
 from dotenv import load_dotenv
-from sqlalchemy.exc import SQLAlchemyError
 
 from agent.client import ClaudeClient
 from agent.prompts import build_system_prompt
-from agent.serialization import serialize_tool_result
-from agent.exceptions import AgentError, EmbeddingError
-from tools import tools, tool_registry
+from agent.exceptions import AgentError
+from mcp_integration.client import MCPClient
 
 load_dotenv()
 
 
 class AgentOrchestrator:
 
-    def __init__(self):
+    def __init__(self, mcp_client: MCPClient):
+
         self.client = ClaudeClient()
+        self.mcp_client = mcp_client
 
         self.max_iterations = int(
             os.getenv("AGENT_MAX_ITERATIONS", "5")
@@ -77,7 +78,7 @@ class AgentOrchestrator:
             start_index = turn_starts[-self.max_history_turns]
             self.messages = self.messages[start_index:]
 
-    def run(self, user_input: str) -> str:
+    async def run(self, user_input: str) -> str:
 
         user_input = self.validate_input(user_input)
 
@@ -96,10 +97,11 @@ class AgentOrchestrator:
 
         for iteration in range(self.max_iterations):
 
-            response = self.client.send_message(
+            response = await asyncio.to_thread(
+                self.client.send_message,
                 messages=messages,
                 system_prompt=system_prompt,
-                tools=tools
+                tools=self.mcp_client.tools
             )
 
             if response.stop_reason == "end_turn":
@@ -177,7 +179,7 @@ class AgentOrchestrator:
 
                     executed_tools.add(tool_signature)
 
-                    result = self.execute_tool(
+                    result = await self.execute_tool(
                         block.name,
                         block.input
                     )
@@ -199,44 +201,15 @@ class AgentOrchestrator:
 
         raise AgentError("Maximum iterations reached.")
 
-    def execute_tool(self, tool_name: str, tool_input: dict) -> dict:
+    async def execute_tool(
+        self,
+        tool_name: str,
+        tool_input: dict
+    ) -> dict:
 
-        print("Executing tool:", tool_name, tool_input)
+        print("Executing MCP tool:", tool_name, tool_input)
 
-        if tool_name not in tool_registry:
-            return {
-                "content": f"Unknown tool: {tool_name}",
-                "is_error": True
-            }
-
-        try:
-            function = tool_registry[tool_name]
-            result = function(**tool_input)
-
-            return {
-                "content": serialize_tool_result(result),
-                "is_error": False
-            }
-
-        except EmbeddingError as error:
-            return {
-                "content": str(error),
-                "is_error": True,
-                "error_type": "embedding_error"
-            }
-
-        except (ValueError, TypeError) as error:
-            return {
-                "content": str(error),
-                "is_error": True
-            }
-
-        except SQLAlchemyError:
-            return {
-                "content": (
-                    "Unable to retrieve business data "
-                    "due to a database error."
-                ),
-                "is_error": True,
-                "error_type": "database_error"
-            }
+        return await self.mcp_client.execute_tool(
+            tool_name,
+            tool_input
+        )

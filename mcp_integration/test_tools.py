@@ -1,15 +1,9 @@
 import asyncio
-import sys
 
-from mcp import ClientSession, StdioServerParameters
-from mcp.client.stdio import stdio_client
+from mcp_integration.client import MCPClient
 
 
 async def main():
-    server_params = StdioServerParameters(
-        command=sys.executable,
-        args=["-m", "mcp_integration.server"]
-    )
 
     dates = {
         "start_date": "2026-12-07",
@@ -38,27 +32,30 @@ async def main():
         }),
     ]
 
-    with open("mcp_server.log", "w", encoding="utf-8") as log:
-     async with stdio_client(server_params, errlog=log) as (read, write):
-        async with ClientSession(read, write) as session:
-            await session.initialize()
+    mcp_client = MCPClient()
 
-            passed = 0
+    async with mcp_client.connect():
 
-            for tool_name, arguments in test_cases:
-                result = await session.call_tool(
-                    tool_name,
-                    arguments=arguments
-                )
+        passed = 0
 
-                if result.is_error:
-                    print(f"FAILED: {tool_name}")
-                    print(result.content)
-                else:
-                    print(f"PASSED: {tool_name}")
-                    passed += 1
+        for tool_name, arguments in test_cases:
 
-            print(f"\nResult: {passed}/{len(test_cases)} tools passed")
+            result = await mcp_client.execute_tool(
+                tool_name,
+                arguments
+            )
+
+            if result["is_error"]:
+                print(f"FAILED: {tool_name}")
+                print(result["content"])
+
+            else:
+                print(f"PASSED: {tool_name}")
+                passed += 1
+
+        print(f"\nResult: {passed}/{len(test_cases)} tools passed")
+
+        assert passed == len(test_cases), "MCP integration test failed."
 
 
 if __name__ == "__main__":

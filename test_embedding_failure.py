@@ -1,10 +1,12 @@
 from unittest.mock import patch
 
-from agent.orchestrator import AgentOrchestrator
 from agent.exceptions import EmbeddingError
 
+from mcp_integration.server import (
+    knowledge_search,
+    check_ingredient_stock
+)
 
-agent = AgentOrchestrator()
 
 with patch(
     "rag.retrieval.get_embedding_model",
@@ -12,14 +14,12 @@ with patch(
         "Simulated embedding model failure."
     )
 ):
-    knowledge_result = agent.execute_tool(
-        "search_knowledge",
-        {"query": "Milk supplier delivery schedule"}
+    knowledge_result = knowledge_search(
+        query="Milk supplier delivery schedule"
     )
 
-    inventory_result = agent.execute_tool(
-        "get_ingredient_stock",
-        {"ingredient_name": "Milk"}
+    inventory_result = check_ingredient_stock(
+        ingredient_name="Milk"
     )
 
     print("\nKnowledge result:")

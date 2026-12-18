@@ -1,37 +1,50 @@
+import asyncio
+
 from agent.orchestrator import AgentOrchestrator
 from agent.exceptions import AgentError
+from mcp_integration.client import MCPClient
 
 
-def main():
+async def main():
 
-    agent = AgentOrchestrator()
+    mcp_client = MCPClient()
 
-    print("Welcome to Lunchy AI!")
-    print("Type 'exit' to quit or 'reset' to start a new conversation.")
+    async with mcp_client.connect():
 
-    while True:
+        agent = AgentOrchestrator(mcp_client)
 
-        user_input = input("\nYou: ").strip()
+        print("Welcome to Lunchy AI!")
+        print(f"Connected to MCP: {len(mcp_client.tools)} tools available.")
+        print("Type 'exit' to quit or 'reset' to start a new conversation.")
 
-        if not user_input:
-            continue
+        while True:
 
-        if user_input.lower() == "exit":
-            print("Goodbye!")
-            break
+            user_input = await asyncio.to_thread(
+                input,
+                "\nYou: "
+            )
 
-        if user_input.lower() == "reset":
-            agent.reset_conversation()
-            print("Conversation reset.")
-            continue
+            user_input = user_input.strip()
 
-        try:
-            response = agent.run(user_input)
-            print("Lunchy AI:", response)
+            if not user_input:
+                continue
 
-        except AgentError as error:
-            print("Lunchy AI:", str(error))
+            if user_input.lower() == "exit":
+                print("Goodbye!")
+                break
+
+            if user_input.lower() == "reset":
+                agent.reset_conversation()
+                print("Conversation reset.")
+                continue
+
+            try:
+                response = await agent.run(user_input)
+                print("Lunchy AI:", response)
+
+            except AgentError as error:
+                print("Lunchy AI:", str(error))
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())

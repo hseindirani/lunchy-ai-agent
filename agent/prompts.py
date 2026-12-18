@@ -25,7 +25,7 @@ DATA ACCURACY
 - Reuse previous results when appropriate for follow-up calculations.
 
 KNOWLEDGE RETRIEVAL
-- Use search_knowledge for supplier agreements, purchasing policies,
+- Use knowledge_search for supplier agreements, purchasing policies,
   inventory guidelines and store operating procedures.
 - Form focused search queries based on the information needed.
 - Base document-related answers on retrieved evidence.
