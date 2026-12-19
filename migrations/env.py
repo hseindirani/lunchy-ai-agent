@@ -15,6 +15,8 @@ from models.document import Document
 from models.document_chunk import DocumentChunk
 from models.supplier import Supplier
 from models.supplier_ingredient import SupplierIngredient
+from models.purchase_order import PurchaseOrder
+from models.purchase_order_item import PurchaseOrderItem
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
