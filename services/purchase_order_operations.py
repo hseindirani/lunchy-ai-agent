@@ -10,7 +10,7 @@ from models.supplier import Supplier
 from models.purchase_order import PurchaseOrder
 from models.purchase_order_item import PurchaseOrderItem
 
-from purchasing import get_purchasing_recommendations
+from services.purchasing import get_purchasing_recommendations
 
 
 def create_purchase_order_drafts(

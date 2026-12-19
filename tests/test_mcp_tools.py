@@ -1,6 +1,7 @@
 import asyncio
 
 from mcp_integration.client import MCPClient
+from agent.permissions import READ_ONLY_TOOLS
 
 
 async def main():
@@ -30,7 +31,19 @@ async def main():
         ("knowledge_search", {
             "query": "When does our milk supplier deliver?"
         }),
+        ("purchasing_requirements", dates),
+        ("purchasing_recommendations", dates),
+        ("purchase_order_list", {}),
+        ("purchase_order_details", {
+            "order_id": 14
+        }),
     ]
+
+    tested_tools = {
+        tool_name for tool_name, _ in test_cases
+    }
+
+    assert tested_tools == READ_ONLY_TOOLS
 
     mcp_client = MCPClient()
 
@@ -53,9 +66,12 @@ async def main():
                 print(f"PASSED: {tool_name}")
                 passed += 1
 
-        print(f"\nResult: {passed}/{len(test_cases)} tools passed")
+        print(
+            f"\nResult: {passed}/{len(test_cases)} tools passed"
+        )
 
-        assert passed == len(test_cases), "MCP integration test failed."
+        assert passed == len(test_cases), \
+            "MCP integration test failed."
 
 
 if __name__ == "__main__":

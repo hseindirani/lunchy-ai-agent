@@ -7,7 +7,7 @@ from models.sale import Sale
 from models.sale_item import SaleItem
 from models.recipe import Recipe
 from models.ingredient import Ingredient
-from stock_operations import apply_stock_movement
+from services.stock_operations import apply_stock_movement
 
 
 def record_sale(items: list[dict]) -> dict:

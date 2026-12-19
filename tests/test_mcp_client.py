@@ -1,6 +1,7 @@
 import asyncio
 
 from mcp_integration.client import MCPClient
+from agent.permissions import READ_ONLY_TOOLS, WRITE_TOOLS
 
 
 async def main():
@@ -11,6 +12,13 @@ async def main():
 
         print("Discovered tools:", len(client.tools))
 
+        expected_tools = READ_ONLY_TOOLS | WRITE_TOOLS
+
+        assert len(client.tools) == 15
+        assert client.tool_names == expected_tools
+
+        print("Tool discovery and permissions verified.")
+
         success = await client.execute_tool(
             "check_ingredient_stock",
             {"ingredient_name": "Milk"}
@@ -18,7 +26,6 @@ async def main():
 
         print("\nSuccess result:", success)
 
-        assert len(client.tools) == 10
         assert success["is_error"] is False
 
         failure = await client.execute_tool(

@@ -1,7 +1,7 @@
 from decimal import Decimal
 from unittest.mock import patch
 
-from purchasing import get_purchasing_recommendations
+from services.purchasing import get_purchasing_recommendations
 
 
 def create_requirement(quantity: str) -> dict:
@@ -36,10 +36,10 @@ def create_supplier(
 def run_recommendation(requirements, suppliers):
 
     with patch(
-        "purchasing.get_purchasing_requirements",
+        "services.purchasing.get_purchasing_requirements",
         return_value=requirements
     ), patch(
-        "purchasing.get_supplier_ingredients",
+        "services.purchasing.get_supplier_ingredients",
         return_value=suppliers
     ):
 

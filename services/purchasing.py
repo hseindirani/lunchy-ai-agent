@@ -1,12 +1,12 @@
 from decimal import Decimal
 from math import ceil
 
-from inventory import (
+from services.inventory import (
     get_inventory,
     get_ingredient_consumption
 )
 
-from suppliers import get_supplier_ingredients
+from services.suppliers import get_supplier_ingredients
 
 
 

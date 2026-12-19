@@ -6,9 +6,9 @@ from database import SessionLocal
 from models.purchase_order import PurchaseOrder
 from models.purchase_order_item import PurchaseOrderItem
 
-from inventory import get_inventory
-from purchasing import get_purchasing_recommendations
-from purchase_order_operations import create_purchase_order_drafts
+from services.inventory import get_inventory
+from services.purchasing import get_purchasing_recommendations
+from services.purchase_order_operations import create_purchase_order_drafts
 
 
 def get_order_counts():
@@ -40,7 +40,7 @@ def test_transaction_rollback():
     ] = "Invalid Test Ingredient"
 
     with patch(
-        "purchase_order_operations.get_purchasing_recommendations",
+        "services.purchase_order_operations.get_purchasing_recommendations",
         return_value=recommendations
     ):
 

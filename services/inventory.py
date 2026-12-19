@@ -7,7 +7,7 @@ from models.recipe import Recipe
 from models.product import Product
 from models.sale import Sale
 from models.sale_item import SaleItem
-from sales import get_date_range
+from services.sales import get_date_range
 
 
 def get_inventory() -> list[dict]:

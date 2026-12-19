@@ -4,14 +4,14 @@ from sqlalchemy.exc import SQLAlchemyError
 from agent.exceptions import EmbeddingError
 from agent.serialization import serialize_tool_result
 
-from sales import (
+from services.sales import (
     get_sales,
     get_revenue,
     get_best_selling_product,
     get_product_sales,
 )
 
-from inventory import (
+from services.inventory import (
     get_inventory,
     get_ingredient_stock,
     get_low_stock,
@@ -20,12 +20,12 @@ from inventory import (
 )
 
 from rag.retrieval import search_knowledge
-from purchasing import (
+from services.purchasing import (
     get_purchasing_requirements,
     get_purchasing_recommendations,
 )
 
-from purchase_order_operations import (
+from services.purchase_order_operations import (
     create_purchase_order_drafts as create_purchase_order_drafts_operation,
     get_purchase_orders,
     get_purchase_order,
