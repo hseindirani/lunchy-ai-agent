@@ -21,7 +21,7 @@ class PurchaseOrder(Base):
 
     __table_args__ = (
         CheckConstraint(
-            "status IN ('draft')",
+            "status IN ('draft', 'pending_approval', 'approved', 'rejected')",
             name="ck_purchase_order_status"
         ),
         CheckConstraint(
