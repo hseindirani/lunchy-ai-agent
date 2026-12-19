@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 from agent.client import ClaudeClient
 from agent.prompts import build_system_prompt
 from agent.exceptions import AgentError
+from agent.permissions import authorize_tool, WRITE_TOOLS
 from mcp_integration.client import MCPClient
 
 load_dotenv()
@@ -46,9 +47,11 @@ class AgentOrchestrator:
             raise AgentError("Agent limits must be positive.")
 
         self.messages = []
+        self.system_prompt = build_system_prompt()
 
     def reset_conversation(self):
         self.messages.clear()
+        self.system_prompt = build_system_prompt()
 
     def validate_input(self, user_input: str) -> str:
 
@@ -89,18 +92,19 @@ class AgentOrchestrator:
             "content": user_input
         })
 
-        system_prompt = build_system_prompt()
+        
 
         tool_call_count = 0
         executed_tools = set()
         database_failed = False
+        write_declined = False
 
         for iteration in range(self.max_iterations):
 
             response = await asyncio.to_thread(
                 self.client.send_message,
                 messages=messages,
-                system_prompt=system_prompt,
+                system_prompt=self.system_prompt,
                 tools=self.mcp_client.tools
             )
 
@@ -164,6 +168,18 @@ class AgentOrchestrator:
                         "is_error": True
                     }
 
+                elif write_declined and block.name in WRITE_TOOLS:
+
+                    result = {
+                        "content": (
+                            "The user declined a write operation. "
+                            "Further write operations are blocked "
+                            "during this request."
+                        ),
+                        "is_error": True,
+                        "error_type": "user_declined"
+                    }
+
                 elif tool_signature in executed_tools:
 
                     result = {
@@ -187,6 +203,9 @@ class AgentOrchestrator:
                     if result.get("error_type") == "database_error":
                         database_failed = True
 
+                    if result.get("error_type") == "user_declined":
+                        write_declined = True
+
                 tool_results.append({
                     "type": "tool_result",
                     "tool_use_id": block.id,
@@ -206,6 +225,14 @@ class AgentOrchestrator:
         tool_name: str,
         tool_input: dict
     ) -> dict:
+
+        permission_error = await authorize_tool(
+            tool_name,
+            tool_input
+        )
+
+        if permission_error is not None:
+            return permission_error
 
         print("Executing MCP tool:", tool_name, tool_input)
 

@@ -73,6 +73,7 @@ class ClaudeClient:
             ) from error
 
         except APIStatusError as error:
+            print("Claude API error details:", error.message)
             raise AgentAPIError(
                 f"Claude API returned an error (HTTP {error.status_code})."
             ) from error

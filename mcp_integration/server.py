@@ -20,6 +20,16 @@ from inventory import (
 )
 
 from rag.retrieval import search_knowledge
+from purchasing import (
+    get_purchasing_requirements,
+    get_purchasing_recommendations,
+)
+
+from purchase_order_operations import (
+    create_purchase_order_drafts as create_purchase_order_drafts_operation,
+    get_purchase_orders,
+    get_purchase_order,
+)
 
 
 mcp = MCPServer("Lunchy Business Tools")
@@ -167,6 +177,76 @@ def knowledge_search(query: str) -> dict:
     return execute_business_tool(
         search_knowledge,
         query=query
+    )
+
+# Purchasing tools
+
+@mcp.tool()
+def purchasing_requirements(
+    start_date: str,
+    end_date: str
+) -> dict:
+    """Calculate ingredient purchasing requirements using historical
+    consumption, current inventory and safety stock for an inclusive
+    historical date range (YYYY-MM-DD)."""
+
+    return execute_business_tool(
+        get_purchasing_requirements,
+        start_date=start_date,
+        end_date=end_date
+    )
+
+
+@mcp.tool()
+def purchasing_recommendations(
+    start_date: str,
+    end_date: str
+) -> dict:
+    """Calculate recommended supplier orders, package quantities,
+    estimated costs and supplier constraints without creating orders."""
+
+    return execute_business_tool(
+        get_purchasing_recommendations,
+        start_date=start_date,
+        end_date=end_date
+    )
+
+
+@mcp.tool()
+def create_purchase_order_drafts(
+    start_date: str,
+    end_date: str
+) -> dict:
+    """Create persistent purchase order drafts based on an inclusive
+    historical date range (YYYY-MM-DD). This modifies business data.
+    Requires explicit user intent and application-level confirmation.
+    Does not approve or submit supplier orders."""
+
+    return execute_business_tool(
+        create_purchase_order_drafts_operation,
+        start_date=start_date,
+        end_date=end_date
+    )
+
+
+@mcp.tool()
+def purchase_order_list() -> dict:
+    """Retrieve all existing purchase orders with their status,
+    supplier, historical period and estimated cost."""
+
+    return execute_business_tool(
+        get_purchase_orders
+    )
+
+
+@mcp.tool()
+def purchase_order_details(order_id: int) -> dict:
+    """Retrieve a specific purchase order including its ingredients,
+    package quantities, estimated costs and status."""
+
+    return execute_business_tool(
+        get_purchase_order,
+        order_id=order_id
     )
 
 
