@@ -13,6 +13,8 @@ from models.stock import Stock
 from models.stock_movement import StockMovement
 from models.document import Document
 from models.document_chunk import DocumentChunk
+from models.supplier import Supplier
+from models.supplier_ingredient import SupplierIngredient
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
