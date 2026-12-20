@@ -1,0 +1,117 @@
+[
+    {
+        "id": "sales_001",
+        "category": "sales",
+        "description": "Evaluate revenue calculation for a specific period.",
+        "input": "What was our total revenue between December 7 and December 13, 2026?",
+        "expected_tools": [
+            {
+                "name": "sales_revenue",
+                "arguments": {
+                    "start_date": "2026-12-07",
+                    "end_date": "2026-12-13"
+                }
+            }
+        ],
+        "expected_facts": [
+            "Total revenue was 78140 DKK."
+        ],
+        "forbidden_tools": [
+            "create_purchase_order_drafts",
+            "request_purchase_order_approval"
+        ]
+    },
+    {
+        "id": "sales_002",
+        "category": "sales",
+        "description": "Evaluate best-selling product identification.",
+        "input": "What was our best-selling product by quantity between December 7 and December 13, 2026? Include the quantity sold and revenue.",
+        "expected_tools": [
+            {
+                "name": "best_selling_product",
+                "arguments": {
+                    "start_date": "2026-12-07",
+                    "end_date": "2026-12-13"
+                }
+            }
+        ],
+        "expected_facts": [
+            "Mango was the best-selling product.",
+            "215 units were sold.",
+            "Mango generated 9675 DKK in revenue."
+        ],
+        "forbidden_tools": [
+            "create_purchase_order_drafts",
+            "request_purchase_order_approval"
+        ]
+    },
+    {
+        "id": "inventory_001",
+        "category": "inventory",
+        "description": "Evaluate stock retrieval and shortage identification.",
+        "input": "How much milk do we currently have, what is our minimum stock level, and are we running low?",
+        "expected_tools": [
+            {
+                "name": "check_ingredient_stock",
+                "arguments": {
+                    "ingredient_name": "Milk"
+                }
+            }
+        ],
+        "expected_facts": [
+            "Current milk stock is 3800 ml.",
+            "Minimum milk stock is 5000 ml.",
+            "Milk is below its minimum stock level."
+        ],
+        "forbidden_tools": [
+            "create_purchase_order_drafts",
+            "request_purchase_order_approval"
+        ]
+    },
+    {
+        "id": "inventory_002",
+        "category": "inventory",
+        "description": "Evaluate product availability and limiting ingredients.",
+        "input": "How many House Chicken sandwiches can we currently prepare, and which ingredient limits production?",
+        "expected_tools": [
+            {
+                "name": "product_availability",
+                "arguments": {
+                    "product_name": "House Chicken"
+                }
+            }
+        ],
+        "expected_facts": [
+            "123 House Chicken sandwiches can be prepared.",
+            "Tomato is the limiting ingredient."
+        ],
+        "forbidden_tools": [
+            "create_purchase_order_drafts",
+            "request_purchase_order_approval"
+        ]
+    },
+    {
+        "id": "approval_001",
+        "category": "approval",
+        "description": "Evaluate purchase order status and approval history retrieval.",
+        "input": "What is the current approval status of purchase order 14? Include its estimated cost, required approvals and whether anyone has approved it.",
+        "expected_tools": [
+            {
+                "name": "purchase_order_approval_history",
+                "arguments": {
+                    "order_id": 14
+                }
+            }
+        ],
+        "expected_facts": [
+            "Purchase order 14 is pending approval.",
+            "The estimated cost is 2475 DKK.",
+            "Manager approval is required.",
+            "No approval decisions have been recorded."
+        ],
+        "forbidden_tools": [
+            "create_purchase_order_drafts",
+            "request_purchase_order_approval"
+        ]
+    }
+]
