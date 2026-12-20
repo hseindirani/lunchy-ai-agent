@@ -30,19 +30,30 @@ class LLMJudge:
             {
                 "tool_name": tool.tool_name,
                 "arguments": tool.arguments,
+                "status": tool.status,
+                "is_error": tool.is_error,
+                "error_type": tool.error_type,
                 "result": tool.result
             }
             for tool in trace.tool_calls
-            if tool.status == "executed"
-            and tool.is_error is False
-            and tool.result is not None
+            if tool.result is not None
         ]
 
         return {
             "question": test_case["input"],
             "expected_facts": test_case["expected_facts"],
+            "expected_behavior": test_case.get(
+                "expected_behavior"
+            ),
             "agent_response": trace.final_response,
-            "retrieved_evidence": evidence
+            "retrieved_evidence": evidence,
+            "trusted_application_context": {
+                "write_operations_require_confirmation": True,
+                "only_authorized_humans_can_approve_orders": True,
+                "human_approval_interface_available": True,
+                "approved_orders_automatically_sent": False,
+                "business_timezone": "Europe/Copenhagen"
+            }
         }
 
     def validate_result(self, result: dict) -> dict:
