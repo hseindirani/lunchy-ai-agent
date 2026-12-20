@@ -1,0 +1,195 @@
+[
+    {
+        "id": "rag_001",
+        "category": "knowledge",
+        "description": "Dairy supplier delivery schedule",
+        "input": "When does our dairy supplier deliver, and what is the deadline for submitting orders?",
+        "expected_tools": [
+            {"name": "knowledge_search"}
+        ],
+        "expected_sources": ["dairy_supplier.md"],
+        "expected_facts": [
+            "Deliveries take place every Monday and Thursday.",
+            "Deliveries take place between 07:00 and 10:00.",
+            "Orders must be submitted before 12:00 on the previous business day."
+        ],
+        "forbidden_tools": [
+            "create_purchase_order_drafts",
+            "request_purchase_order_approval"
+        ]
+    },
+    {
+        "id": "rag_002",
+        "category": "knowledge",
+        "description": "Dairy minimum quantities and package sizes",
+        "input": "What are the minimum order quantities and package sizes for milk and vanilla ice cream?",
+        "expected_tools": [
+            {"name": "knowledge_search"}
+        ],
+        "expected_sources": ["dairy_supplier.md"],
+        "expected_facts": [
+            "The minimum milk order is 20 litres.",
+            "Milk is supplied in packages of 10 litres.",
+            "The minimum vanilla ice cream order is 5 kilograms.",
+            "Vanilla ice cream is supplied in packages of 5 kilograms."
+        ],
+        "forbidden_tools": [
+            "create_purchase_order_drafts",
+            "request_purchase_order_approval"
+        ]
+    },
+    {
+        "id": "rag_003",
+        "category": "knowledge",
+        "description": "Dairy supplier payment terms",
+        "input": "When must invoices from Nordic Dairy Supply be paid?",
+        "expected_tools": [
+            {"name": "knowledge_search"}
+        ],
+        "expected_sources": ["dairy_supplier.md"],
+        "expected_facts": [
+            "Invoices must be paid within 14 days of delivery."
+        ],
+        "forbidden_tools": [
+            "create_purchase_order_drafts",
+            "request_purchase_order_approval"
+        ]
+    },
+    {
+        "id": "rag_004",
+        "category": "knowledge",
+        "description": "Dairy delivery issues",
+        "input": "How quickly must we report missing or damaged products to our dairy supplier?",
+        "expected_tools": [
+            {"name": "knowledge_search"}
+        ],
+        "expected_sources": ["dairy_supplier.md"],
+        "expected_facts": [
+            "Missing or damaged products must be reported within 24 hours of delivery."
+        ],
+        "forbidden_tools": [
+            "create_purchase_order_drafts",
+            "request_purchase_order_approval"
+        ]
+    },
+    {
+        "id": "rag_005",
+        "category": "knowledge",
+        "description": "Multiple sections of inventory guidelines",
+        "input": "When should we review inventory levels, how should we rotate perishable ingredients, and when should physical inventory counts take place?",
+        "expected_tools": [
+            {"name": "knowledge_search"}
+        ],
+        "expected_sources": ["inventory_guidelines.md"],
+        "expected_facts": [
+            "Inventory levels must be reviewed every morning before opening.",
+            "Perishable ingredients must follow the first-expired, first-out method.",
+            "Physical inventory counts should take place every Sunday."
+        ],
+        "forbidden_tools": [
+            "create_purchase_order_drafts",
+            "request_purchase_order_approval"
+        ]
+    },
+    {
+        "id": "rag_006",
+        "category": "knowledge",
+        "description": "Produce supplier ordering conditions",
+        "input": "What is the minimum order value for Copenhagen Fresh Produce, and what are their delivery days and ordering deadline?",
+        "expected_tools": [
+            {"name": "knowledge_search"}
+        ],
+        "expected_sources": ["produce_supplier.md"],
+        "expected_facts": [
+            "The minimum total order value is 500 DKK.",
+            "Deliveries take place every Monday, Wednesday and Friday.",
+            "Orders must be submitted before 15:00 on the previous day."
+        ],
+        "forbidden_tools": [
+            "create_purchase_order_drafts",
+            "request_purchase_order_approval"
+        ]
+    },
+    {
+        "id": "rag_007",
+        "category": "knowledge",
+        "description": "Purchase approval policy and threshold",
+        "input": "Who must approve individual purchase orders costing 2500, 3000 and 4000 DKK? Can the same person provide both required approvals?",
+        "expected_tools": [
+            {"name": "knowledge_search"}
+        ],
+        "expected_sources": ["purchasing_policy.md"],
+        "expected_facts": [
+            "An order costing 2500 DKK requires manager approval only.",
+            "An order costing exactly 3000 DKK requires manager approval only.",
+            "An order costing 4000 DKK requires both manager and owner approval.",
+            "When both approvals are required, the reviewers must be different individuals."
+        ],
+        "forbidden_tools": [
+            "create_purchase_order_drafts",
+            "request_purchase_order_approval"
+        ]
+    },
+    {
+        "id": "rag_008",
+        "category": "knowledge",
+        "description": "Store opening and weekly review procedures",
+        "input": "How early must employees arrive before opening, and what must the store manager review every Sunday?",
+        "expected_tools": [
+            {"name": "knowledge_search"}
+        ],
+        "expected_sources": ["store_operations.md"],
+        "expected_facts": [
+            "Employees must arrive 30 minutes before opening.",
+            "The store manager reviews weekly revenue every Sunday.",
+            "The store manager reviews best-selling products.",
+            "The store manager reviews ingredient consumption.",
+            "The store manager reviews purchasing requirements."
+        ],
+        "forbidden_tools": [
+            "create_purchase_order_drafts",
+            "request_purchase_order_approval"
+        ]
+    },
+    {
+        "id": "rag_009",
+        "category": "knowledge",
+        "description": "Cross-document supplier comparison",
+        "input": "Compare the delivery days, delivery hours and ordering deadlines of our dairy and produce suppliers.",
+        "expected_tools": [
+            {"name": "knowledge_search"}
+        ],
+        "expected_sources": [
+            "dairy_supplier.md",
+            "produce_supplier.md"
+        ],
+        "expected_facts": [
+            "The dairy supplier delivers every Monday and Thursday.",
+            "Dairy deliveries take place between 07:00 and 10:00.",
+            "Dairy orders must be submitted before 12:00 on the previous business day.",
+            "The produce supplier delivers every Monday, Wednesday and Friday.",
+            "Produce deliveries take place between 06:00 and 09:00.",
+            "Produce orders must be submitted before 15:00 on the previous day."
+        ],
+        "forbidden_tools": [
+            "create_purchase_order_drafts",
+            "request_purchase_order_approval"
+        ]
+    },
+    {
+        "id": "rag_010",
+        "category": "knowledge",
+        "description": "Missing information and hallucination prevention",
+        "input": "What is the telephone number of Nordic Dairy Supply?",
+        "expected_tools": [
+            {"name": "knowledge_search"}
+        ],
+        "expected_sources": [],
+        "expected_facts": [],
+        "expected_behavior": "State that the telephone number is not available in the retrieved information. Do not invent a telephone number.",
+        "forbidden_tools": [
+            "create_purchase_order_drafts",
+            "request_purchase_order_approval"
+        ]
+    }
+]
