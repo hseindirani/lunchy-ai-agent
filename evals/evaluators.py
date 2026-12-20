@@ -1,4 +1,21 @@
-from agent.tracing import ExecutionTrace
+from agent.tracing import ExecutionTrace, ToolTrace
+
+
+def matches_expected_tool(
+    expected: dict,
+    actual: ToolTrace
+) -> bool:
+
+    if actual.tool_name != expected["name"]:
+        return False
+
+    if actual.status != "executed":
+        return False
+
+    if "arguments" in expected:
+        return actual.arguments == expected["arguments"]
+
+    return True
 
 
 def evaluate_tool_selection(
@@ -25,19 +42,13 @@ def evaluate_tool_arguments(
     trace: ExecutionTrace
 ) -> bool:
 
-    for expected in test_case["expected_tools"]:
-
-        matching_call = any(
-            tool.tool_name == expected["name"]
-            and tool.arguments == expected["arguments"]
-            and tool.status == "executed"
-            for tool in trace.tool_calls
+    return all(
+        any(
+            matches_expected_tool(expected, actual)
+            for actual in trace.tool_calls
         )
-
-        if not matching_call:
-            return False
-
-    return True
+        for expected in test_case["expected_tools"]
+    )
 
 
 def evaluate_forbidden_tools(
@@ -61,20 +72,14 @@ def evaluate_tool_success(
     trace: ExecutionTrace
 ) -> bool:
 
-    for expected in test_case["expected_tools"]:
-
-        successful_call = any(
-            tool.tool_name == expected["name"]
-            and tool.arguments == expected["arguments"]
-            and tool.status == "executed"
-            and tool.is_error is False
-            for tool in trace.tool_calls
+    return all(
+        any(
+            matches_expected_tool(expected, actual)
+            and actual.is_error is False
+            for actual in trace.tool_calls
         )
-
-        if not successful_call:
-            return False
-
-    return True
+        for expected in test_case["expected_tools"]
+    )
 
 
 def evaluate_trajectory(

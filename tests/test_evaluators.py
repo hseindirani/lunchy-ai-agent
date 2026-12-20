@@ -171,6 +171,52 @@ class TestEvaluators(unittest.TestCase):
         self.assertFalse(results["interaction_completed"])
         self.assertFalse(results["passed"])
 
+    def test_flexible_tool_arguments(self):
+
+        self.test_case["expected_tools"] = [
+            {"name": "knowledge_search"}
+        ]
+
+        self.trace.tool_calls[0].tool_name = "knowledge_search"
+
+        self.trace.tool_calls[0].arguments = {
+            "query": "Dairy supplier delivery schedule"
+        }
+
+        results = evaluate_trajectory(
+            self.test_case, self.trace
+        )
+
+        self.assertTrue(results["passed"])
+
+    def test_flexible_arguments_wrong_tool(self):
+
+        self.test_case["expected_tools"] = [
+            {"name": "knowledge_search"}
+        ]
+
+        results = evaluate_trajectory(
+            self.test_case, self.trace
+        )
+
+        self.assertFalse(results["passed"])
+
+    def test_explicit_empty_arguments(self):
+
+        self.test_case["expected_tools"] = [
+            {
+                "name": "sales_revenue",
+                "arguments": {}
+            }
+        ]
+
+        results = evaluate_trajectory(
+            self.test_case, self.trace
+        )
+
+        self.assertFalse(results["tool_arguments"])
+        self.assertFalse(results["passed"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
