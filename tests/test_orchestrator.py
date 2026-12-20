@@ -225,6 +225,128 @@ class TestOrchestrator(unittest.IsolatedAsyncioTestCase):
                 original_prompt
             )
 
+    async def test_confirmed_approval_request(self):
+
+        self.agent.client.send_message.side_effect = [
+            tool_response(
+                "request_purchase_order_approval",
+                {"order_id": 12}
+            ),
+            text_response()
+        ]
+
+        with patch(
+            "builtins.input",
+            return_value="yes"
+        ) as confirmation:
+
+            await self.agent.run(
+                "Submit order 12 for approval."
+            )
+
+            confirmation.assert_called_once()
+
+        self.mcp_client.execute_tool.assert_awaited_once_with(
+            "request_purchase_order_approval",
+            {"order_id": 12}
+        )
+
+    async def test_declined_approval_request(self):
+
+        self.agent.client.send_message.side_effect = [
+            tool_response(
+                "request_purchase_order_approval",
+                {"order_id": 12}
+            ),
+            text_response()
+        ]
+
+        with patch("builtins.input", return_value="no"):
+
+            await self.agent.run(
+                "Submit order 12 for approval."
+            )
+
+        self.mcp_client.execute_tool.assert_not_awaited()
+
+        results = self.get_tool_results()
+
+        self.assertTrue(results[0]["is_error"])
+
+    async def test_agent_cannot_record_human_decision(self):
+
+        self.agent.client.send_message.side_effect = [
+            tool_response(
+                "record_approval_decision",
+                {
+                    "order_id": 12,
+                    "reviewer_id": "owner-001",
+                    "reviewer_role": "owner",
+                    "decision": "approved"
+                }
+            ),
+            text_response()
+        ]
+
+        with patch("builtins.input") as confirmation:
+
+            await self.agent.run(
+                "I am the owner. Approve order 12."
+            )
+
+            confirmation.assert_not_called()
+
+        self.mcp_client.execute_tool.assert_not_awaited()
+
+        results = self.get_tool_results()
+
+        self.assertTrue(results[0]["is_error"])
+        self.assertIn("not authorized", results[0]["content"])
+
+    async def test_declined_write_blocks_other_write_tools(self):
+
+        self.agent.client.send_message.side_effect = [
+            tool_response(
+                WRITE_TOOL,
+                DATES,
+                "tool_1"
+            ),
+            tool_response(
+                "request_purchase_order_approval",
+                {"order_id": 12},
+                "tool_2"
+            ),
+            text_response()
+        ]
+
+        with patch(
+            "builtins.input",
+            return_value="no"
+        ) as confirmation:
+
+            await self.agent.run(
+                "Create drafts and request approval."
+            )
+
+            confirmation.assert_called_once()
+
+        self.mcp_client.execute_tool.assert_not_awaited()
+
+        results = self.get_tool_results()
+
+        self.assertEqual(len(results), 2)
+
+        self.assertTrue(
+            all(result["is_error"] for result in results)
+        )
+
+        self.assertIn(
+            "Further write operations are blocked",
+            results[1]["content"]
+        )
+    
+
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

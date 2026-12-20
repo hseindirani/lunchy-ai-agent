@@ -37,6 +37,9 @@ async def main():
         ("purchase_order_details", {
             "order_id": 14
         }),
+        ("purchase_order_approval_history", {
+            "order_id": 14
+        }),
     ]
 
     tested_tools = {

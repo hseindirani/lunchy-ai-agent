@@ -16,13 +16,25 @@ READ_ONLY_TOOLS = frozenset({
     "purchasing_requirements",
     "purchasing_recommendations",
     "purchase_order_list",
-    "purchase_order_details"
+    "purchase_order_details",
+    "purchase_order_approval_history"
 })
 
 
-WRITE_TOOLS = frozenset({
-    "create_purchase_order_drafts"
-})
+WRITE_TOOL_DESCRIPTIONS = {
+    "create_purchase_order_drafts": (
+        "This operation creates persistent purchase order drafts. "
+        "It does not approve or submit supplier orders."
+    ),
+    "request_purchase_order_approval": (
+        "This operation changes a draft purchase order "
+        "to pending approval. "
+        "It does not approve or send the order to the supplier."
+    )
+}
+
+
+WRITE_TOOLS = frozenset(WRITE_TOOL_DESCRIPTIONS)
 
 
 async def authorize_tool(
@@ -44,6 +56,7 @@ async def authorize_tool(
 
     print("\nWrite operation requested:")
     print(f"Tool: {tool_name}")
+
     print(
         json.dumps(
             tool_input,
@@ -52,10 +65,7 @@ async def authorize_tool(
         )
     )
 
-    print(
-        "This operation creates persistent drafts. "
-        "It does not approve or submit supplier orders."
-    )
+    print(WRITE_TOOL_DESCRIPTIONS[tool_name])
 
     try:
 

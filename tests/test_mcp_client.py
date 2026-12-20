@@ -14,8 +14,18 @@ async def main():
 
         expected_tools = READ_ONLY_TOOLS | WRITE_TOOLS
 
-        assert len(client.tools) == 15
+        assert len(client.tools) == 17
         assert client.tool_names == expected_tools
+
+        forbidden_tools = {
+            "record_approval_decision",
+            "approve_purchase_order",
+            "reject_purchase_order"
+        }
+
+        assert client.tool_names.isdisjoint(forbidden_tools)
+
+        print("Human decision tools are not exposed through MCP.")
 
         print("Tool discovery and permissions verified.")
 

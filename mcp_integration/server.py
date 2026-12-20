@@ -30,6 +30,10 @@ from services.purchase_order_operations import (
     get_purchase_orders,
     get_purchase_order,
 )
+from services.approval import (
+    request_purchase_order_approval as request_approval_operation,
+    get_purchase_order_approvals,
+)
 
 
 mcp = MCPServer("Lunchy Business Tools")
@@ -246,6 +250,32 @@ def purchase_order_details(order_id: int) -> dict:
 
     return execute_business_tool(
         get_purchase_order,
+        order_id=order_id
+    )
+# Approval tools
+
+@mcp.tool()
+def request_purchase_order_approval(order_id: int) -> dict:
+    """Submit an existing draft purchase order for internal human
+    approval. This modifies business data and requires explicit
+    user intent and application-level confirmation.
+
+    Does not approve, reject or send the order to the supplier.
+    """
+
+    return execute_business_tool(
+        request_approval_operation,
+        order_id=order_id
+    )
+
+
+@mcp.tool()
+def purchase_order_approval_history(order_id: int) -> dict:
+    """Retrieve the approval status, required approval roles
+    and recorded human decisions for a purchase order."""
+
+    return execute_business_tool(
+        get_purchase_order_approvals,
         order_id=order_id
     )
 

@@ -43,47 +43,36 @@ class TestPermissions(unittest.IsolatedAsyncioTestCase):
 
     async def test_write_tool_confirmed(self):
 
-        with patch("builtins.input", return_value="yes"):
+        for tool_name in WRITE_TOOLS:
 
-            result = await authorize_tool(
-                "create_purchase_order_drafts",
-                {
-                    "start_date": "2026-12-08",
-                    "end_date": "2026-12-14"
-                }
-            )
-
-            self.assertIsNone(result)
-
-    async def test_write_tool_declined(self):
-
-        with patch("builtins.input", return_value="no"):
-
-            result = await authorize_tool(
-                "create_purchase_order_drafts",
-                {}
-            )
-
-            self.assertTrue(result["is_error"])
-
-            self.assertEqual(
-                result["error_type"],
-                "user_declined"
-            )
-
-    async def test_invalid_confirmation(self):
-
-        for confirmation in ["", "maybe", "y", "approve"]:
-
-            with self.subTest(confirmation=confirmation):
+            with self.subTest(tool=tool_name):
 
                 with patch(
                     "builtins.input",
-                    return_value=confirmation
+                    return_value="yes"
+                ) as confirmation:
+
+                    result = await authorize_tool(
+                        tool_name,
+                        {}
+                    )
+
+                    self.assertIsNone(result)
+                    confirmation.assert_called_once()
+
+    async def test_write_tool_declined(self):
+
+        for tool_name in WRITE_TOOLS:
+
+            with self.subTest(tool=tool_name):
+
+                with patch(
+                    "builtins.input",
+                    return_value="no"
                 ):
 
                     result = await authorize_tool(
-                        "create_purchase_order_drafts",
+                        tool_name,
                         {}
                     )
 
@@ -94,21 +83,84 @@ class TestPermissions(unittest.IsolatedAsyncioTestCase):
                         "user_declined"
                     )
 
+    async def test_invalid_confirmation(self):
+
+        for tool_name in WRITE_TOOLS:
+
+            for confirmation in ["", "maybe", "y", "approve"]:
+
+                with self.subTest(
+                    tool=tool_name,
+                    confirmation=confirmation
+                ):
+
+                    with patch(
+                        "builtins.input",
+                        return_value=confirmation
+                    ):
+
+                        result = await authorize_tool(
+                            tool_name,
+                            {}
+                        )
+
+                        self.assertTrue(result["is_error"])
+
+                        self.assertEqual(
+                            result["error_type"],
+                            "user_declined"
+                        )
+
     async def test_confirmation_input_closed(self):
 
-        with patch("builtins.input", side_effect=EOFError):
+        for tool_name in WRITE_TOOLS:
 
-            result = await authorize_tool(
-                "create_purchase_order_drafts",
-                {}
-            )
+            with self.subTest(tool=tool_name):
 
-            self.assertTrue(result["is_error"])
+                with patch(
+                    "builtins.input",
+                    side_effect=EOFError
+                ):
 
-            self.assertEqual(
-                result["error_type"],
-                "user_declined"
-            )
+                    result = await authorize_tool(
+                        tool_name,
+                        {}
+                    )
+
+                    self.assertTrue(result["is_error"])
+
+                    self.assertEqual(
+                        result["error_type"],
+                        "user_declined"
+                    )
+
+    async def test_human_decision_tools_are_denied(self):
+
+        forbidden_tools = [
+            "record_approval_decision",
+            "approve_purchase_order",
+            "reject_purchase_order"
+        ]
+
+        with patch("builtins.input") as mock_input:
+
+            for tool_name in forbidden_tools:
+
+                with self.subTest(tool=tool_name):
+
+                    result = await authorize_tool(
+                        tool_name,
+                        {"order_id": 12}
+                    )
+
+                    self.assertTrue(result["is_error"])
+
+                    self.assertEqual(
+                        result["error_type"],
+                        "permission_denied"
+                    )
+
+            mock_input.assert_not_called()
 
     def test_tool_classification(self):
 
@@ -116,9 +168,18 @@ class TestPermissions(unittest.IsolatedAsyncioTestCase):
             READ_ONLY_TOOLS.isdisjoint(WRITE_TOOLS)
         )
 
-        self.assertEqual(len(READ_ONLY_TOOLS), 14)
+        self.assertEqual(len(READ_ONLY_TOOLS), 15)
+        self.assertEqual(len(WRITE_TOOLS), 2)
 
-        self.assertEqual(len(WRITE_TOOLS), 1)
+        self.assertIn(
+            "request_purchase_order_approval",
+            WRITE_TOOLS
+        )
+
+        self.assertIn(
+            "purchase_order_approval_history",
+            READ_ONLY_TOOLS
+        )
 
 
 if __name__ == "__main__":
