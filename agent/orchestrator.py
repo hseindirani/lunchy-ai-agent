@@ -2,12 +2,15 @@ import os
 import json
 import asyncio
 
+from copy import deepcopy
+
 from dotenv import load_dotenv
 
 from agent.client import ClaudeClient
 from agent.prompts import build_system_prompt
 from agent.exceptions import AgentError
 from agent.permissions import authorize_tool, WRITE_TOOLS
+from agent.tracing import ExecutionTrace, ToolTrace
 from mcp_integration.client import MCPClient
 
 load_dotenv()
@@ -49,9 +52,13 @@ class AgentOrchestrator:
         self.messages = []
         self.system_prompt = build_system_prompt()
 
+        self.last_trace: ExecutionTrace | None = None
+
     def reset_conversation(self):
+
         self.messages.clear()
         self.system_prompt = build_system_prompt()
+        self.last_trace = None
 
     def validate_input(self, user_input: str) -> str:
 
@@ -78,12 +85,47 @@ class AgentOrchestrator:
         ]
 
         if len(turn_starts) > self.max_history_turns:
-            start_index = turn_starts[-self.max_history_turns]
+
+            start_index = turn_starts[
+                -self.max_history_turns
+            ]
+
             self.messages = self.messages[start_index:]
 
     async def run(self, user_input: str) -> str:
 
-        user_input = self.validate_input(user_input)
+        self.last_trace = ExecutionTrace(
+            user_input=user_input
+        )
+
+        try:
+
+            user_input = self.validate_input(user_input)
+
+            self.last_trace.user_input = user_input
+
+            final_response = await self._run(user_input)
+
+            self.last_trace.final_response = final_response
+            self.last_trace.status = "completed"
+
+            return final_response
+
+        except AgentError as error:
+
+            self.last_trace.status = "failed"
+            self.last_trace.error = str(error)
+
+            raise
+
+        except Exception as error:
+
+            self.last_trace.status = "failed"
+            self.last_trace.error = type(error).__name__
+
+            raise
+
+    async def _run(self, user_input: str) -> str:
 
         messages = self.messages.copy()
 
@@ -92,14 +134,14 @@ class AgentOrchestrator:
             "content": user_input
         })
 
-        
-
         tool_call_count = 0
         executed_tools = set()
         database_failed = False
         write_declined = False
 
         for iteration in range(self.max_iterations):
+
+            self.last_trace.iterations = iteration + 1
 
             response = await asyncio.to_thread(
                 self.client.send_message,
@@ -125,13 +167,17 @@ class AgentOrchestrator:
                 )
 
             if response.stop_reason == "max_tokens":
+
                 raise AgentError(
-                    "Response exceeded the configured output token limit."
+                    "Response exceeded the configured "
+                    "output token limit."
                 )
 
             if response.stop_reason != "tool_use":
+
                 raise AgentError(
-                    f"Unexpected stop reason: {response.stop_reason}"
+                    f"Unexpected stop reason: "
+                    f"{response.stop_reason}"
                 )
 
             messages.append({
@@ -146,9 +192,24 @@ class AgentOrchestrator:
                 if block.type != "tool_use":
                     continue
 
+                tool_trace = ToolTrace(
+                    tool_name=block.name,
+                    arguments=deepcopy(block.input),
+                    iteration=iteration + 1
+                )
+
+                self.last_trace.tool_calls.append(
+                    tool_trace
+                )
+
                 tool_call_count += 1
 
                 if tool_call_count > self.max_tool_calls:
+
+                    tool_trace.status = "blocked"
+                    tool_trace.is_error = True
+                    tool_trace.error_type = "tool_call_limit"
+
                     raise AgentError(
                         "Maximum tool call limit reached."
                     )
@@ -160,15 +221,20 @@ class AgentOrchestrator:
 
                 if database_failed:
 
+                    tool_trace.status = "blocked"
+
                     result = {
                         "content": (
                             "Database access has failed during this "
                             "request. Further database calls are blocked."
                         ),
-                        "is_error": True
+                        "is_error": True,
+                        "error_type": "database_blocked"
                     }
 
                 elif write_declined and block.name in WRITE_TOOLS:
+
+                    tool_trace.status = "blocked"
 
                     result = {
                         "content": (
@@ -182,13 +248,16 @@ class AgentOrchestrator:
 
                 elif tool_signature in executed_tools:
 
+                    tool_trace.status = "blocked"
+
                     result = {
                         "content": (
                             "This tool has already been called with "
                             "the same parameters during this request. "
                             "Use the previous result."
                         ),
-                        "is_error": True
+                        "is_error": True,
+                        "error_type": "duplicate_tool_call"
                     }
 
                 else:
@@ -200,11 +269,26 @@ class AgentOrchestrator:
                         block.input
                     )
 
+                    if result.get("error_type") in {
+                        "permission_denied",
+                        "user_declined"
+                    }:
+
+                        tool_trace.status = "blocked"
+
+                    else:
+
+                        tool_trace.status = "executed"
+
                     if result.get("error_type") == "database_error":
                         database_failed = True
 
                     if result.get("error_type") == "user_declined":
                         write_declined = True
+
+                tool_trace.result = result["content"]
+                tool_trace.is_error = result["is_error"]
+                tool_trace.error_type = result.get("error_type")
 
                 tool_results.append({
                     "type": "tool_result",
