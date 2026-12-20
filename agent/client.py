@@ -18,14 +18,20 @@ load_dotenv()
 
 class ClaudeClient:
 
-    def __init__(self):
+    def __init__(
+        self,
+        model: str | None = None,
+        max_tokens: int | None = None
+    ):
 
-        self.model = os.getenv(
-            "ANTHROPIC_MODEL", "claude-haiku-5-5"
+        self.model = (
+            model if model is not None
+            else os.getenv("ANTHROPIC_MODEL", "claude-haiku-5-5")
         )
 
-        self.max_tokens = int(
-            os.getenv("ANTHROPIC_MAX_TOKENS", "1500")
+        self.max_tokens = (
+            max_tokens if max_tokens is not None
+            else int(os.getenv("ANTHROPIC_MAX_TOKENS", "1500"))
         )
 
         self.timeout = float(
@@ -41,16 +47,26 @@ class ClaudeClient:
             max_retries=self.max_retries
         )
 
-    def send_message(self, messages: list, system_prompt: str, tools: list):
+    def send_message(
+        self,
+        messages: list,
+        system_prompt: str,
+        tools: list | None = None
+    ):
 
         try:
-            return self.client.messages.create(
-                model=self.model,
-                max_tokens=self.max_tokens,
-                system=system_prompt,
-                tools=tools,
-                messages=messages
-            )
+
+            request = {
+                "model": self.model,
+                "max_tokens": self.max_tokens,
+                "system": system_prompt,
+                "messages": messages
+            }
+
+            if tools:
+                request["tools"] = tools
+
+            return self.client.messages.create(**request)
 
         except AuthenticationError as error:
             raise AgentAPIError(

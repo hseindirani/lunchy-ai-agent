@@ -7,6 +7,7 @@ from unittest.mock import patch
 from agent.orchestrator import AgentOrchestrator
 from mcp_integration.client import MCPClient
 from evals.evaluators import evaluate_trajectory
+from evals.judge import LLMJudge
 
 
 DATASET_PATH = (
@@ -36,13 +37,33 @@ async def main():
 
         trace = agent.last_trace
 
-        results = evaluate_trajectory(test_case, trace)
+    trajectory_results = evaluate_trajectory(
+        test_case, trace
+    )
 
-        print("\nAgent response:")
-        print(response)
+    judge = LLMJudge()
 
-        print("\nEvaluation results:")
-        print(json.dumps(results, indent=4))
+    response_results = await asyncio.to_thread(
+        judge.evaluate,
+        test_case,
+        trace
+    )
+
+    results = {
+        "case_id": test_case["id"],
+        "trajectory": trajectory_results,
+        "response": response_results,
+        "passed": (
+            trajectory_results["passed"]
+            and response_results["passed"]
+        )
+    }
+
+    print("\nAgent response:")
+    print(response)
+
+    print("\nEvaluation results:")
+    print(json.dumps(results, indent=4))
 
 
 if __name__ == "__main__":
