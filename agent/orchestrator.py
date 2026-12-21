@@ -5,6 +5,7 @@ import asyncio
 from copy import deepcopy
 
 from dotenv import load_dotenv
+from langfuse import observe, get_client
 
 from agent.client import ClaudeClient
 from agent.prompts import build_system_prompt
@@ -92,7 +93,15 @@ class AgentOrchestrator:
 
             self.messages = self.messages[start_index:]
 
+    @observe(
+        name="lunchy-agent-interaction",
+        as_type="agent",
+        capture_input=False,
+        capture_output=False
+    )
     async def run(self, user_input: str) -> str:
+
+        langfuse = get_client()
 
         self.last_trace = ExecutionTrace(
             user_input=user_input
@@ -124,6 +133,22 @@ class AgentOrchestrator:
             self.last_trace.error = type(error).__name__
 
             raise
+
+        finally:
+
+            langfuse.update_current_span(
+                metadata={
+                    "iterations": self.last_trace.iterations,
+                    "tool_calls": len(self.last_trace.tool_calls),
+                    "blocked_tool_calls": sum(
+                        tool.status == "blocked"
+                        for tool in self.last_trace.tool_calls
+                    )
+                },
+                output={
+                    "status": self.last_trace.status
+                }
+            )
 
     async def _run(self, user_input: str) -> str:
 
@@ -304,11 +329,31 @@ class AgentOrchestrator:
 
         raise AgentError("Maximum iterations reached.")
 
+    @observe(
+        name="mcp-tool-execution",
+        as_type="tool",
+        capture_input=False,
+        capture_output=False
+    )
     async def execute_tool(
         self,
         tool_name: str,
         tool_input: dict
     ) -> dict:
+
+        langfuse = get_client()
+
+        langfuse.update_current_span(
+            name=tool_name,
+            metadata={
+                "tool_name": tool_name,
+                "operation": (
+                    "write"
+                    if tool_name in WRITE_TOOLS
+                    else "read_or_unknown"
+                )
+            }
+        )
 
         permission_error = await authorize_tool(
             tool_name,
@@ -316,11 +361,32 @@ class AgentOrchestrator:
         )
 
         if permission_error is not None:
+
+            langfuse.update_current_span(
+                level="WARNING",
+                status_message=permission_error.get("error_type"),
+                output={
+                    "status": "blocked",
+                    "is_error": True
+                }
+            )
+
             return permission_error
 
         print("Executing MCP tool:", tool_name, tool_input)
 
-        return await self.mcp_client.execute_tool(
+        result = await self.mcp_client.execute_tool(
             tool_name,
             tool_input
         )
+
+        langfuse.update_current_span(
+            level="ERROR" if result["is_error"] else "DEFAULT",
+            status_message=result.get("error_type"),
+            output={
+                "is_error": result["is_error"],
+                "error_type": result.get("error_type")
+            }
+        )
+
+        return result

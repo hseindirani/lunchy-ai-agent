@@ -86,6 +86,11 @@ The agent cannot approve or reject purchase orders on behalf of human reviewers.
 - unittest
 - Unit and integration testing
 
+**Observability**
+
+- Langfuse
+- OpenTelemetry
+
 **Development Tools**
 
 - Git / GitHub
@@ -289,6 +294,23 @@ These results represent performance on the current simulated evaluation dataset.
 
 Current evaluation limitations include retrieval precision, dataset size, and incomplete runtime context for date-sensitive responses.
 
+### Observability and Cost Management
+
+The application integrates Langfuse for monitoring agent execution,
+LLM performance, tool usage, and estimated operational costs.
+
+- Hierarchical agent execution traces
+- LLM generation and MCP tool monitoring
+- Input and output token tracking
+- Estimated LLM cost tracking
+- Interaction and tool execution latency
+- Error and blocked operation monitoring
+- OpenTelemetry span filtering to prevent duplicate generation tracking
+- Restricted input and output capture to reduce sensitive data exposure
+
+Observability is integrated into the existing agent architecture
+without replacing the custom orchestration or evaluation framework.
+
 ### Automated Testing
 
 Unit and integration tests cover business calculations, database operations, approval policies, tool permissions, agent orchestration, MCP integration, and evaluation components.
@@ -367,7 +389,7 @@ Evaluation runs use the Claude API and may incur API usage costs.
 - [x] Business process automation
 - [x] Human approval workflows and agent safety
 - [x] Automated AI evaluation and testing
-- [ ] Observability and cost management
+- [x] Observability and cost management
 - [ ] REST API and user interface
 - [ ] Authentication and production authorization
 - [ ] Azure deployment and CI/CD

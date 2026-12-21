@@ -11,6 +11,9 @@ from anthropic import (
 )
 
 from dotenv import load_dotenv
+from agent.observability import langfuse
+from langfuse import observe, get_client
+
 from agent.exceptions import AgentAPIError
 
 load_dotenv()
@@ -47,12 +50,31 @@ class ClaudeClient:
             max_retries=self.max_retries
         )
 
+    @observe(
+        name="claude-generation",
+        as_type="generation",
+        capture_input=False,
+        capture_output=False
+    )
     def send_message(
         self,
         messages: list,
         system_prompt: str,
         tools: list | None = None
     ):
+
+        langfuse = get_client()
+
+        langfuse.update_current_generation(
+            model=self.model,
+            model_parameters={
+                "max_tokens": self.max_tokens
+            },
+            metadata={
+                "message_count": len(messages),
+                "available_tools": len(tools or [])
+            }
+        )
 
         try:
 
@@ -66,7 +88,45 @@ class ClaudeClient:
             if tools:
                 request["tools"] = tools
 
-            return self.client.messages.create(**request)
+            response = self.client.messages.create(**request)
+
+            usage_details = {
+                "input": response.usage.input_tokens,
+                "output": response.usage.output_tokens
+            }
+
+            cache_read = getattr(
+                response.usage,
+                "cache_read_input_tokens",
+                None
+            )
+
+            cache_creation = getattr(
+                response.usage,
+                "cache_creation_input_tokens",
+                None
+            )
+
+            if cache_read:
+                usage_details["cache_read_input_tokens"] = cache_read
+
+            if cache_creation:
+                usage_details["cache_creation_input_tokens"] = cache_creation
+
+            langfuse.update_current_generation(
+                model=response.model,
+                usage_details=usage_details,
+                output={
+                    "stop_reason": response.stop_reason,
+                    "requested_tools": [
+                        block.name
+                        for block in response.content
+                        if block.type == "tool_use"
+                    ]
+                }
+            )
+
+            return response
 
         except AuthenticationError as error:
             raise AgentAPIError(
@@ -89,7 +149,6 @@ class ClaudeClient:
             ) from error
 
         except APIStatusError as error:
-            print("Claude API error details:", error.message)
             raise AgentAPIError(
                 f"Claude API returned an error (HTTP {error.status_code})."
             ) from error
