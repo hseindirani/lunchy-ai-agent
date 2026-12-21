@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from api.routers import health
+from api.routers import health, conversations
 from mcp_integration.client import MCPClient
 
 logger = logging.getLogger("uvicorn.error")
@@ -43,4 +43,9 @@ app.include_router(
     health.router,
     prefix="/api",
     tags=["Health"]
+)
+app.include_router(
+    conversations.router,
+    prefix="/api",
+    tags=["Conversations"]
 )

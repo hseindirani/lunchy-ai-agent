@@ -87,3 +87,26 @@ async def authorize_tool(
         }
 
     return None
+async def authorize_web_tool(
+    tool_name: str,
+    tool_input: dict
+) -> dict | None:
+
+    if tool_name in READ_ONLY_TOOLS:
+        return None
+
+    if tool_name in WRITE_TOOLS:
+        return {
+            "content": (
+                "Write operations are currently unavailable "
+                "through the web interface."
+            ),
+            "is_error": True,
+            "error_type": "permission_denied"
+        }
+
+    return {
+        "content": f"Tool '{tool_name}' is not authorized.",
+        "is_error": True,
+        "error_type": "permission_denied"
+    }

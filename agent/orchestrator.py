@@ -3,6 +3,7 @@ import json
 import asyncio
 
 from copy import deepcopy
+from collections.abc import Callable, Awaitable
 
 from dotenv import load_dotenv
 from langfuse import observe, get_client
@@ -19,10 +20,18 @@ load_dotenv()
 
 class AgentOrchestrator:
 
-    def __init__(self, mcp_client: MCPClient):
+    def __init__(
+        self,
+        mcp_client: MCPClient,
+        tool_authorizer: Callable[
+            [str, dict],
+            Awaitable[dict | None]
+        ] = authorize_tool
+    ):
 
         self.client = ClaudeClient()
         self.mcp_client = mcp_client
+        self.tool_authorizer = tool_authorizer
 
         self.max_iterations = int(
             os.getenv("AGENT_MAX_ITERATIONS", "5")
@@ -355,7 +364,7 @@ class AgentOrchestrator:
             }
         )
 
-        permission_error = await authorize_tool(
+        permission_error = await self.tool_authorizer(
             tool_name,
             tool_input
         )
