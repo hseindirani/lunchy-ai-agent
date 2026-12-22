@@ -139,11 +139,12 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  border: 1px solid var(--border-default);
-  border-radius: 10px;
-  background: var(--surface-card);
+  border: 1px solid rgb(114 125 80 / 15%);
+  border-radius: 50%;
+  background: var(--brand-primary-soft);
   color: var(--brand-olive);
-  font-size: 16px;
+  font-size: 15px;
+  font-weight: 650;
 }
 
 .workspace-details {
@@ -181,4 +182,57 @@
 .collapsed .workspace-identity {
   justify-content: center;
   padding-inline: 0;
+}
+.workspace-details {
+  flex: 1;
+}
+
+.workspace-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.logout-button {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 16px;
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    color 150ms ease;
+}
+
+.logout-button:hover:not(:disabled) {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.logout-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.logout-error {
+  padding: 6px 8px;
+  color: var(--color-danger);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.collapsed .workspace-identity {
+  flex-direction: column;
+  gap: 12px;
+}
+
+.collapsed .logout-error {
+  text-align: center;
 }

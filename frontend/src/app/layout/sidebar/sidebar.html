@@ -25,7 +25,7 @@
       <span class="navigation-heading">WORKSPACE</span>
     }
 
-    @for (item of navigationItems; track item.route) {
+    @for (item of navigationItems(); track item.route) {
       <a
         class="navigation-link"
         [routerLink]="item.route"
@@ -51,22 +51,70 @@
     }
   </nav>
 
-  <div class="sidebar-footer">
-    <div class="sidebar-divider"></div>
+  @if (user(); as currentUser) {
+    <div class="sidebar-footer">
+      <div class="sidebar-divider"></div>
 
-    <div class="workspace-identity">
-      <div class="workspace-avatar">
-        <i class="pi pi-shop" aria-hidden="true"></i>
+      <div class="workspace-identity">
+        <div
+          class="workspace-avatar"
+          [matTooltip]="
+            collapsed()
+              ? currentUser.username + ' · ' + roleLabel()
+              : ''
+          "
+          matTooltipPosition="right"
+          aria-hidden="true"
+        >
+          {{ userInitial() }}
+        </div>
+
+        @if (!collapsed()) {
+          <div class="workspace-details">
+            <span class="workspace-name">
+              {{ currentUser.username }}
+            </span>
+
+            <span class="workspace-description">
+              {{ roleLabel() }}
+            </span>
+          </div>
+        }
+
+        <button
+          type="button"
+          class="logout-button"
+          aria-label="Sign out"
+          matTooltip="Sign out"
+          matTooltipPosition="right"
+          [disabled]="loggingOut()"
+          [attr.aria-busy]="loggingOut()"
+          (click)="logout()"
+        >
+          <i
+            class="pi"
+            [class.pi-sign-out]="!loggingOut()"
+            [class.pi-spinner]="loggingOut()"
+            [class.pi-spin]="loggingOut()"
+            aria-hidden="true"
+          ></i>
+        </button>
       </div>
 
-      @if (!collapsed()) {
-        <div class="workspace-details">
-          <span class="workspace-name">Lunchy</span>
-          <span class="workspace-description">
-            Business workspace
-          </span>
+      @if (logoutError(); as message) {
+        <div class="logout-error" role="alert">
+          @if (collapsed()) {
+            <i
+              class="pi pi-exclamation-circle"
+              [matTooltip]="message"
+              [attr.aria-label]="message"
+              matTooltipPosition="right"
+            ></i>
+          } @else {
+            {{ message }}
+          }
         </div>
       }
     </div>
-  </div>
+  }
 </div>
