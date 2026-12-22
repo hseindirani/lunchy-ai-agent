@@ -1,0 +1,27 @@
+@use '@angular/material' as mat;
+
+html {
+  @include mat.theme((
+    color: (
+      theme-type: light,
+      primary: mat.$orange-palette,
+      tertiary: mat.$green-palette,
+    ),
+    typography: 'Inter Variable',
+    density: 0,
+  ));
+
+  @include mat.theme-overrides((
+    primary: #d4ae85,
+    on-primary: #30251b,
+    primary-container: #f1e4d5,
+    on-primary-container: #30251b,
+    secondary: #727d50,
+    on-secondary: #ffffff,
+    surface: #ffffff,
+    on-surface: #252722,
+    outline: #918b81,
+    outline-variant: #e7e1d8,
+    error: #b94a48,
+  ));
+}
