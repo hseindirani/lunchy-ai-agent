@@ -1,0 +1,36 @@
+<header class="header">
+  <div class="header-leading">
+    <button
+      type="button"
+      class="navigation-toggle"
+      aria-label="Toggle navigation"
+      aria-controls="workspace-sidebar"
+      [attr.aria-expanded]="sidebarExpanded()"
+      (click)="toggleNavigation.emit()"
+    >
+      <i class="pi pi-bars" aria-hidden="true"></i>
+    </button>
+
+    <span class="header-divider"></span>
+
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <span class="breadcrumb-parent">Workspace</span>
+
+      <i
+        class="pi pi-angle-right breadcrumb-separator"
+        aria-hidden="true"
+      ></i>
+
+      <span class="breadcrumb-current" aria-current="page">
+        {{ pageTitle() }}
+      </span>
+    </nav>
+  </div>
+
+  <div class="header-trailing">
+    <div class="workspace-label">
+      <i class="pi pi-building" aria-hidden="true"></i>
+      <span>Lunchy Operations</span>
+    </div>
+  </div>
+</header>

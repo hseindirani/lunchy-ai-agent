@@ -1,0 +1,72 @@
+<div class="sidebar" [class.collapsed]="collapsed()">
+  <a
+    class="brand"
+    routerLink="/dashboard"
+    aria-label="Lunchy Operations home"
+    (click)="navigationSelected.emit()"
+  >
+    @if (collapsed()) {
+      <span class="brand-monogram">L.</span>
+    } @else {
+      <img
+        class="brand-logo"
+        src="/branding/lunchy-logo.webp"
+        alt="Lunchy"
+      />
+
+      <span class="brand-caption">OPERATIONS AI</span>
+    }
+  </a>
+
+  <div class="sidebar-divider"></div>
+
+  <nav class="navigation" aria-label="Main navigation">
+    @if (!collapsed()) {
+      <span class="navigation-heading">WORKSPACE</span>
+    }
+
+    @for (item of navigationItems; track item.route) {
+      <a
+        class="navigation-link"
+        [routerLink]="item.route"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        [attr.aria-label]="item.label"
+        [matTooltip]="collapsed() ? item.label : ''"
+        matTooltipPosition="right"
+        (click)="navigationSelected.emit()"
+      >
+        <i
+          class="pi navigation-icon"
+          [class]="item.icon"
+          aria-hidden="true"
+        ></i>
+
+        @if (!collapsed()) {
+          <span class="navigation-label">
+            {{ item.label }}
+          </span>
+        }
+      </a>
+    }
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="sidebar-divider"></div>
+
+    <div class="workspace-identity">
+      <div class="workspace-avatar">
+        <i class="pi pi-shop" aria-hidden="true"></i>
+      </div>
+
+      @if (!collapsed()) {
+        <div class="workspace-details">
+          <span class="workspace-name">Lunchy</span>
+          <span class="workspace-description">
+            Business workspace
+          </span>
+        </div>
+      }
+    </div>
+  </div>
+</div>

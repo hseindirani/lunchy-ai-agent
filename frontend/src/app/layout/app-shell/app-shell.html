@@ -1,0 +1,41 @@
+<div
+  class="app-shell"
+  [class.sidebar-collapsed]="sidebarCollapsed()"
+  [class.mobile-layout]="isMobile()"
+  [class.mobile-open]="isMobile() && mobileOpen()"
+  (keydown.escape)="closeMobileSidebar()"
+>
+  @if (isMobile() && mobileOpen()) {
+    <button
+      type="button"
+      class="mobile-backdrop"
+      aria-label="Close navigation"
+      (click)="closeMobileSidebar()"
+    ></button>
+  }
+
+  <aside
+    id="workspace-sidebar"
+    class="sidebar-container"
+    [attr.inert]="isMobile() && !mobileOpen() ? '' : null"
+  >
+    <app-sidebar
+      [collapsed]="sidebarCollapsed()"
+      (navigationSelected)="closeMobileSidebar()"
+    />
+  </aside>
+
+  <div
+    class="workspace"
+    [attr.inert]="isMobile() && mobileOpen() ? '' : null"
+  >
+    <app-header
+      [sidebarExpanded]="isMobile() ? mobileOpen() : !sidebarCollapsed()"
+      (toggleNavigation)="toggleSidebar()"
+    />
+
+    <main class="workspace-content">
+      <router-outlet />
+    </main>
+  </div>
+</div>
