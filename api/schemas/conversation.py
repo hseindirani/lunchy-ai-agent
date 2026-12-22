@@ -2,7 +2,7 @@ from datetime import datetime
 from uuid import UUID
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictBool
 
 
 class SendMessageRequest(BaseModel):
@@ -19,6 +19,34 @@ class MessageResponse(BaseModel):
     role: Literal["user", "assistant"]
     content: str
     created_at: datetime
+
+
+class PendingActionResponse(BaseModel):
+
+    id: UUID
+    conversation_id: UUID
+    user_id: int
+    tool_name: str
+    arguments: dict
+
+    status: Literal[
+        "pending",
+        "executing",
+        "completed",
+        "declined",
+        "expired",
+        "failed"
+    ]
+
+    result: dict | None
+    created_at: datetime
+    expires_at: datetime
+    resolved_at: datetime | None
+
+
+class ResolveActionRequest(BaseModel):
+
+    confirmed: StrictBool
 
 
 class ConversationResponse(BaseModel):
@@ -40,3 +68,7 @@ class SendMessageResponse(BaseModel):
     title: str
     user_message: MessageResponse
     assistant_message: MessageResponse
+
+    pending_actions: list[PendingActionResponse] = Field(
+        default_factory=list
+    )

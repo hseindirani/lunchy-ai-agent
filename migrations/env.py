@@ -21,6 +21,7 @@ from models.purchase_order_approval import PurchaseOrderApproval
 from models.conversation import Conversation
 from models.message import Message
 from models.user import User
+from models.pending_action import PendingAction
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

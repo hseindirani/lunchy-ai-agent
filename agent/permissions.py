@@ -87,26 +87,95 @@ async def authorize_tool(
         }
 
     return None
-async def authorize_web_tool(
-    tool_name: str,
-    tool_input: dict
-) -> dict | None:
 
-    if tool_name in READ_ONLY_TOOLS:
-        return None
 
-    if tool_name in WRITE_TOOLS:
-        return {
-            "content": (
-                "Write operations are currently unavailable "
-                "through the web interface."
-            ),
-            "is_error": True,
-            "error_type": "permission_denied"
-        }
+def build_web_authorizer(
+    conversation_id,
+    user_id: int,
+    requested_actions: list
+):
 
-    return {
-        "content": f"Tool '{tool_name}' is not authorized.",
-        "is_error": True,
-        "error_type": "permission_denied"
-    }
+    async def authorize_web_tool(
+        tool_name: str,
+        tool_input: dict
+    ) -> dict | None:
+
+        if tool_name == "get_conversation_actions":
+
+            if tool_input:
+                return {
+                    "content": "This tool does not accept arguments.",
+                    "is_error": True,
+                    "error_type": "validation_error"
+                }
+
+            from agent.application_tools import get_conversation_actions
+
+            return await get_conversation_actions(
+                conversation_id,
+                user_id
+            )
+
+        if tool_name in READ_ONLY_TOOLS:
+            return None
+
+        if tool_name not in WRITE_TOOLS:
+            return {
+                "content": f"Tool '{tool_name}' is not authorized.",
+                "is_error": True,
+                "error_type": "permission_denied"
+            }
+
+        if requested_actions:
+            return {
+                "content": (
+                    "A write operation is already awaiting confirmation. "
+                    "Resolve it before requesting another operation."
+                ),
+                "is_error": True,
+                "error_type": "confirmation_required"
+            }
+
+        try:
+
+            from services.pending_action import create_pending_action
+
+            action = await asyncio.to_thread(
+                create_pending_action,
+                conversation_id,
+                user_id,
+                tool_name,
+                tool_input
+            )
+
+            requested_actions.append(action)
+
+            return {
+                "content": (
+                    f"Action {action['id']} is awaiting human confirmation. "
+                    "The operation has NOT been executed. "
+                    "Ask the user to confirm or decline using "
+                    "the application interface. "
+                    "Do not retry the operation."
+                ),
+                "is_error": True,
+                "error_type": "confirmation_required"
+            }
+
+        except ValueError as error:
+
+            return {
+                "content": str(error),
+                "is_error": True,
+                "error_type": "validation_error"
+            }
+
+        except PermissionError:
+
+            return {
+                "content": "Insufficient permissions.",
+                "is_error": True,
+                "error_type": "permission_denied"
+            }
+
+    return authorize_web_tool

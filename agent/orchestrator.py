@@ -14,6 +14,7 @@ from agent.exceptions import AgentError
 from agent.permissions import authorize_tool, WRITE_TOOLS
 from agent.tracing import ExecutionTrace, ToolTrace
 from mcp_integration.client import MCPClient
+from agent.write_tools import WRITE_TOOL_SCHEMAS
 
 load_dotenv()
 
@@ -26,12 +27,14 @@ class AgentOrchestrator:
         tool_authorizer: Callable[
             [str, dict],
             Awaitable[dict | None]
-        ] = authorize_tool
+        ] = authorize_tool,
+        additional_tools: list[dict] | None = None
     ):
 
         self.client = ClaudeClient()
         self.mcp_client = mcp_client
         self.tool_authorizer = tool_authorizer
+        self.additional_tools = additional_tools or []
 
         self.max_iterations = int(
             os.getenv("AGENT_MAX_ITERATIONS", "5")
@@ -181,7 +184,11 @@ class AgentOrchestrator:
                 self.client.send_message,
                 messages=messages,
                 system_prompt=self.system_prompt,
-                tools=self.mcp_client.tools
+                tools=[
+                    *self.mcp_client.tools,
+                    *WRITE_TOOL_SCHEMAS,
+                    *self.additional_tools
+                ]
             )
 
             if response.stop_reason == "end_turn":
@@ -305,7 +312,8 @@ class AgentOrchestrator:
 
                     if result.get("error_type") in {
                         "permission_denied",
-                        "user_declined"
+                        "user_declined",
+                        "confirmation_required"
                     }:
 
                         tool_trace.status = "blocked"
@@ -364,23 +372,34 @@ class AgentOrchestrator:
             }
         )
 
-        permission_error = await self.tool_authorizer(
+        local_result = await self.tool_authorizer(
             tool_name,
             tool_input
         )
 
-        if permission_error is not None:
+        if local_result is not None:
+
+            error_type = local_result.get("error_type")
 
             langfuse.update_current_span(
-                level="WARNING",
-                status_message=permission_error.get("error_type"),
+                level=(
+                    "WARNING"
+                    if local_result["is_error"]
+                    else "DEFAULT"
+                ),
+                status_message=error_type,
                 output={
-                    "status": "blocked",
-                    "is_error": True
+                    "status": (
+                        "handled_with_error"
+                        if local_result["is_error"]
+                        else "completed"
+                    ),
+                    "is_error": local_result["is_error"],
+                    "error_type": error_type
                 }
             )
 
-            return permission_error
+            return local_result
 
         print("Executing MCP tool:", tool_name, tool_input)
 

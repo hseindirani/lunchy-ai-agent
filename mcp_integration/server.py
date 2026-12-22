@@ -26,12 +26,11 @@ from services.purchasing import (
 )
 
 from services.purchase_order_operations import (
-    create_purchase_order_drafts as create_purchase_order_drafts_operation,
     get_purchase_orders,
     get_purchase_order,
 )
+
 from services.approval import (
-    request_purchase_order_approval as request_approval_operation,
     get_purchase_order_approvals,
 )
 
@@ -183,6 +182,7 @@ def knowledge_search(query: str) -> dict:
         query=query
     )
 
+
 # Purchasing tools
 
 @mcp.tool()
@@ -217,23 +217,6 @@ def purchasing_recommendations(
 
 
 @mcp.tool()
-def create_purchase_order_drafts(
-    start_date: str,
-    end_date: str
-) -> dict:
-    """Create persistent purchase order drafts based on an inclusive
-    historical date range (YYYY-MM-DD). This modifies business data.
-    Requires explicit user intent and application-level confirmation.
-    Does not approve or submit supplier orders."""
-
-    return execute_business_tool(
-        create_purchase_order_drafts_operation,
-        start_date=start_date,
-        end_date=end_date
-    )
-
-
-@mcp.tool()
 def purchase_order_list() -> dict:
     """Retrieve all existing purchase orders with their status,
     supplier, historical period and estimated cost."""
@@ -252,22 +235,9 @@ def purchase_order_details(order_id: int) -> dict:
         get_purchase_order,
         order_id=order_id
     )
+
+
 # Approval tools
-
-@mcp.tool()
-def request_purchase_order_approval(order_id: int) -> dict:
-    """Submit an existing draft purchase order for internal human
-    approval. This modifies business data and requires explicit
-    user intent and application-level confirmation.
-
-    Does not approve, reject or send the order to the supplier.
-    """
-
-    return execute_business_tool(
-        request_approval_operation,
-        order_id=order_id
-    )
-
 
 @mcp.tool()
 def purchase_order_approval_history(order_id: int) -> dict:

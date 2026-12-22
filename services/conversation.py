@@ -7,10 +7,12 @@ from database import SessionLocal
 
 from models.conversation import Conversation
 from models.message import Message
+from models.pending_action import PendingAction
 
 from agent.orchestrator import AgentOrchestrator
 from agent.prompts import build_system_prompt
-from agent.permissions import authorize_web_tool
+from agent.permissions import build_web_authorizer
+from agent.application_tools import APPLICATION_TOOL_SCHEMAS
 from mcp_integration.client import MCPClient
 
 
@@ -98,13 +100,30 @@ def delete_conversation(conversation_id: UUID) -> None:
 
     with SessionLocal.begin() as session:
 
-        conversation = session.get(
-            Conversation,
-            conversation_id
+        conversation = session.scalar(
+            select(Conversation)
+            .where(Conversation.id == conversation_id)
+            .with_for_update()
         )
 
         if conversation is None:
             raise LookupError("Conversation not found.")
+
+        executing_action = session.scalar(
+            select(PendingAction.id)
+            .where(
+                PendingAction.conversation_id == conversation_id,
+                PendingAction.status == "executing"
+            )
+            .limit(1)
+        )
+
+        if executing_action is not None:
+
+            raise ValueError(
+                "Cannot delete a conversation while "
+                "an action is executing."
+            )
 
         session.delete(conversation)
 
@@ -182,7 +201,8 @@ def save_interaction(
 async def send_message(
     conversation_id: UUID,
     user_input: str,
-    mcp_client: MCPClient
+    mcp_client: MCPClient,
+    user_id: int
 ) -> dict:
 
     import asyncio
@@ -192,17 +212,24 @@ async def send_message(
         conversation_id
     )
 
+    requested_actions = []
+
     agent = AgentOrchestrator(
         mcp_client,
-        tool_authorizer=authorize_web_tool
+        tool_authorizer=build_web_authorizer(
+            conversation_id,
+            user_id,
+            requested_actions
+        ),
+        additional_tools=APPLICATION_TOOL_SCHEMAS
     )
 
     agent.system_prompt = state["system_prompt"]
     agent.messages = state["agent_history"]
 
-    user_input = agent.validate_input(user_input)
-
     try:
+
+        user_input = agent.validate_input(user_input)
 
         response = await agent.run(user_input)
 
@@ -210,7 +237,7 @@ async def send_message(
             agent.messages
         )
 
-        return await asyncio.to_thread(
+        interaction = await asyncio.to_thread(
             save_interaction,
             conversation_id,
             user_input,
@@ -218,7 +245,12 @@ async def send_message(
             agent_history
         )
 
+        interaction["pending_actions"] = requested_actions
+
+        return interaction
+
     finally:
+
         await asyncio.to_thread(
             agent.client.client.close
         )

@@ -1,6 +1,8 @@
 import json
+
+from datetime import date, datetime
 from decimal import Decimal
-from datetime import datetime, date
+from uuid import UUID
 
 
 def serialize_value(value):
@@ -8,8 +10,11 @@ def serialize_value(value):
     if isinstance(value, Decimal):
         return str(value)
 
-    if isinstance(value, (datetime, date)):
+    if isinstance(value, (date, datetime)):
         return value.isoformat()
+
+    if isinstance(value, UUID):
+        return str(value)
 
     raise TypeError(
         f"Unsupported type: {type(value).__name__}"
