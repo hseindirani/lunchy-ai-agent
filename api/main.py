@@ -6,6 +6,7 @@ from fastapi import FastAPI
 
 from api.routers import health, conversations
 from mcp_integration.client import MCPClient
+from api.routers import auth
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -48,4 +49,9 @@ app.include_router(
     conversations.router,
     prefix="/api",
     tags=["Conversations"]
+)
+app.include_router(
+    auth.router,
+    prefix="/api",
+    tags=["Authentication"]
 )

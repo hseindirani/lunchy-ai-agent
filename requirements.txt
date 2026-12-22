@@ -3,6 +3,8 @@ annotated-doc==0.0.7
 annotated-types==0.8.0
 anthropic==2.21.0
 anyio==4.16.0
+argon2-cffi==25.1.0
+argon2-cffi-bindings==26.2.0
 attrs==26.1.0
 backoff==2.2.1
 certifi==2026.11.20
@@ -56,6 +58,7 @@ pgvector==0.5.1
 protobuf==7.37.1
 psycopg==3.3.10
 psycopg-binary==3.3.10
+pwdlib==0.4.2
 pycparser==3.12
 pydantic==2.14.4
 pydantic_core==2.50.5

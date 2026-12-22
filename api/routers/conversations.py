@@ -2,6 +2,10 @@ import asyncio
 import logging
 
 from uuid import UUID
+from api.dependencies import (
+    require_roles,
+    verify_request_origin
+)
 
 from fastapi import (
     APIRouter,
@@ -27,7 +31,12 @@ from agent.exceptions import AgentError, AgentAPIError
 from mcp_integration.client import MCPClient
 
 
-router = APIRouter()
+router = APIRouter(
+    dependencies=[
+        Depends(require_roles("owner")),
+        Depends(verify_request_origin)
+    ]
+)
 
 logger = logging.getLogger("uvicorn.error")
 
