@@ -1,1 +1,369 @@
-<p>assistant works!</p>
+<div class="assistant-layout">
+
+    @if (historyOpen()) {
+    <button class="history-backdrop" aria-label="Close conversation history"
+        (click)="toggleHistory()"></button>
+    }
+
+    <aside class="conversation-panel" [class.history-open]="historyOpen()"
+        aria-label="Conversation history">
+
+        <div class="history-header">
+            <div>
+                <span class="section-eyebrow">YOUR WORKSPACE</span>
+                <h2>Conversations</h2>
+            </div>
+
+            <button class="icon-button mobile-close" aria-label="Close history"
+                (click)="toggleHistory()">
+                <i class="pi pi-times"></i>
+            </button>
+        </div>
+
+        <button class="new-conversation" [disabled]="store.busy()"
+            (click)="newConversation()">
+            <i class="pi pi-plus"></i>
+            New conversation
+        </button>
+
+        <div class="history-content">
+            <span class="history-label">RECENT CONVERSATIONS</span>
+
+            @if (store.loadingHistory()) {
+            <div class="history-state">
+                <i class="pi pi-spinner pi-spin"></i>
+                Loading conversations...
+            </div>
+            } @else if (store.conversations().length === 0) {
+            <div class="history-state">
+                Your conversations will appear here.
+            </div>
+            } @else {
+            <div class="conversation-list">
+
+                @for (conversation of store.conversations(); track conversation.id) {
+
+                <div
+                    class="conversation-row"
+                    [class.selected]="store.selectedId() === conversation.id"
+                >
+                    <button
+                        class="conversation-item"
+                        [disabled]="store.busy()"
+                        [attr.aria-current]="
+                            store.selectedId() === conversation.id ? 'true' : null
+                        "
+                        [title]="conversation.title"
+                        (click)="openConversation(conversation.id)"
+                    >
+                        <i class="pi pi-comment"></i>
+
+                        <span class="conversation-details">
+                            <span class="conversation-title">
+                                {{ conversation.title }}
+                            </span>
+
+                            <span class="conversation-date">
+                                {{ conversation.updated_at | date: 'MMM d, HH:mm' }}
+                            </span>
+                        </span>
+                    </button>
+
+                    <button
+                        class="conversation-menu-button"
+                        [matMenuTriggerFor]="conversationMenu"
+                        [disabled]="store.busy()"
+                        [attr.aria-label]="'Options for ' + conversation.title"
+                    >
+                        <i class="pi pi-ellipsis-h"></i>
+                    </button>
+
+                    <mat-menu #conversationMenu="matMenu">
+                        <button
+                            mat-menu-item
+                            (click)="confirmDelete(conversation.id, conversation.title)"
+                        >
+                            <i class="pi pi-trash delete-menu-icon"></i>
+                            <span>Delete conversation</span>
+                        </button>
+                    </mat-menu>
+                </div>
+
+                }
+
+            </div>
+            }
+        </div>
+
+        <div class="history-footer">
+            <i class="pi pi-lock"></i>
+            <span>Private business workspace</span>
+        </div>
+    </aside>
+
+    <section class="assistant-workspace">
+
+        <header class="assistant-header">
+            <div class="assistant-heading">
+
+                <button class="icon-button history-toggle"
+                    aria-label="Toggle conversation history"
+                    [attr.aria-expanded]="historyOpen()"
+                    (click)="toggleHistory()">
+                    <i class="pi pi-list"></i>
+                </button>
+
+                <div class="assistant-header-icon">
+                    <i class="pi pi-sparkles"></i>
+                </div>
+
+                <div class="heading-text">
+                    <h1>
+                        {{ store.selectedConversation()?.title || 'Lunchy AI' }}
+                    </h1>
+                    <span>Business operations assistant</span>
+                </div>
+            </div>
+
+            <button class="icon-button"
+                aria-label="Refresh conversation"
+                title="Refresh conversation"
+                [disabled]="store.busy() || store.loadingHistory()"
+                (click)="store.refreshConversation()">
+                <i class="pi pi-refresh"></i>
+            </button>
+        </header>
+
+        @if (store.error(); as error) {
+        <div class="error-banner" role="alert">
+            <i class="pi pi-exclamation-circle"></i>
+
+            <span>{{ error }}</span>
+
+            <button [disabled]="store.busy() || store.loadingHistory()"
+                (click)="store.refreshConversation()">
+                Refresh
+            </button>
+        </div>
+        }
+
+        <div class="message-area" #messageArea>
+
+            @if (store.loadingConversation()) {
+            <div class="conversation-loading">
+                <i class="pi pi-spinner pi-spin"></i>
+                <span>Loading conversation...</span>
+            </div>
+
+            } @else if (store.isEmpty()) {
+            <div class="welcome-screen">
+
+                <div class="welcome-brand">
+                    <img src="/branding/lunchy-logo.webp" alt="Lunchy" />
+                    <span>INTELLIGENT OPERATIONS</span>
+                </div>
+
+                <h2>How can I help today?</h2>
+
+                <p class="welcome-description">
+                    Understand your business, explore insights and make
+                    more informed operational decisions.
+                </p>
+
+                <div class="suggestion-grid">
+
+                    @for (suggestion of suggestions; track suggestion.title) {
+                    <button class="suggestion-card"
+                        [disabled]="store.busy()"
+                        (click)="useSuggestion(suggestion.prompt)">
+
+                        <div class="suggestion-top">
+                            <span class="suggestion-icon">
+                                <i class="pi" [class]="suggestion.icon"></i>
+                            </span>
+
+                            <i class="pi pi-arrow-up-right suggestion-arrow"></i>
+                        </div>
+
+                        <strong>{{ suggestion.title }}</strong>
+                        <span>{{ suggestion.description }}</span>
+                    </button>
+                    }
+
+                </div>
+            </div>
+
+            } @else {
+            <div class="message-thread">
+
+                @for (message of store.messages(); track message.id) {
+
+                <article class="message"
+                    [class.user-message]="message.role === 'user'"
+                    [class.assistant-message]="message.role === 'assistant'">
+
+                    @if (message.role === 'assistant') {
+                    <div class="message-avatar">
+                        <i class="pi pi-sparkles"></i>
+                    </div>
+                    }
+
+                    <div class="message-body">
+                        <div class="message-author">
+                            {{ message.role === 'assistant' ? 'Lunchy AI' : 'You' }}
+                        </div>
+
+                        @if (message.role === 'assistant') {
+                        <markdown class="markdown-content"
+                            [data]="message.content"></markdown>
+                        } @else {
+                        <div class="message-content">
+                            {{ message.content }}
+                        </div>
+                        }
+                    </div>
+                </article>
+
+                }
+
+                @if (store.pendingMessage(); as pendingMessage) {
+                <article class="message user-message">
+                    <div class="message-body">
+                        <div class="message-author">You</div>
+
+                        <div class="message-content">
+                            {{ pendingMessage }}
+                        </div>
+                    </div>
+                </article>
+                }
+
+                @if (store.sending()) {
+                <div class="thinking-state" role="status">
+
+                    <div class="message-avatar">
+                        <i class="pi pi-sparkles"></i>
+                    </div>
+
+                    <div class="thinking-content">
+                        <span class="thinking-dots">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </span>
+
+                        <span>Analyzing your request...</span>
+                    </div>
+                </div>
+                }
+
+                @if (store.pendingActions().length > 0) {
+                <div class="action-notice">
+                    <i class="pi pi-shield"></i>
+
+                    <span>
+                        This conversation contains AI action requests.
+                        Action review controls are not yet available.
+                        No action is confirmed through this interface.
+                    </span>
+                </div>
+                }
+
+            </div>
+            }
+        </div>
+
+        <footer class="composer-area">
+
+            <form class="message-composer" (ngSubmit)="submitMessage()">
+
+                <textarea
+                    name="message"
+                    aria-label="Message Lunchy AI"
+                    placeholder="Ask anything about your business..."
+                    rows="1"
+                    [maxlength]="maxMessageLength"
+                    [ngModel]="draft()"
+                    (ngModelChange)="draft.set($event)"
+                    (keydown)="handleComposerKeydown($event)"
+                    [readonly]="store.busy()"
+                ></textarea>
+
+                <div class="composer-toolbar">
+
+                    <span class="composer-hint">
+                        <i class="pi pi-sparkles"></i>
+                        Lunchy AI
+                    </span>
+
+                    <div class="composer-actions">
+
+                        <span class="character-count">
+                            {{ draft().length }}/{{ maxMessageLength }}
+                        </span>
+
+                        <button
+                            type="submit"
+                            class="send-button"
+                            aria-label="Send message"
+                            [disabled]="
+                                !draft().trim() ||
+                                draft().length > maxMessageLength ||
+                                store.busy() ||
+                                store.loadingHistory() ||
+                                !!store.error()
+                            "
+                        >
+                            <i class="pi"
+                                [class.pi-arrow-up]="!store.sending()"
+                                [class.pi-spinner]="store.sending()"
+                                [class.pi-spin]="store.sending()">
+                            </i>
+                        </button>
+
+                    </div>
+                </div>
+            </form>
+
+            <p class="composer-disclaimer">
+                AI-generated insights. Review important business decisions.
+            </p>
+
+        </footer>
+    </section>
+</div>
+
+<ng-template #deleteDialog>
+
+    <h2 mat-dialog-title>Delete conversation?</h2>
+
+    <mat-dialog-content>
+        <p>
+            Are you sure you want to delete
+            <strong>{{ conversationToDelete()?.title }}</strong>?
+        </p>
+
+        <p class="delete-warning">
+            This conversation and its messages will be permanently
+            deleted. This action cannot be undone.
+        </p>
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end">
+
+        <button mat-button mat-dialog-close>
+            Cancel
+        </button>
+
+        <button
+            mat-flat-button
+            mat-dialog-close
+            class="delete-confirm-button"
+            (click)="deleteSelectedConversation()"
+        >
+            Delete conversation
+        </button>
+
+    </mat-dialog-actions>
+
+</ng-template>

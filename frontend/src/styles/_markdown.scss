@@ -1,0 +1,166 @@
+.markdown-content {
+  display: block;
+  min-width: 0;
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+  overflow-x: auto;
+
+  p {
+    margin: 0 0 14px;
+  }
+
+  p:last-child {
+    margin-bottom: 0;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    margin: 24px 0 12px;
+    font-weight: 650;
+    line-height: 1.4;
+    letter-spacing: -0.3px;
+  }
+
+  h1 {
+    font-size: 23px;
+  }
+
+  h2 {
+    font-size: 20px;
+  }
+
+  h3 {
+    font-size: 16px;
+  }
+
+  h4 {
+    font-size: 14px;
+  }
+
+  strong {
+    font-weight: 650;
+  }
+
+  ul,
+  ol {
+    margin: 12px 0 16px;
+    padding-left: 24px;
+  }
+
+  li {
+    margin-bottom: 6px;
+    padding-left: 3px;
+  }
+
+  li::marker {
+    color: var(--brand-olive);
+  }
+
+  li p {
+    margin-bottom: 6px;
+  }
+
+  a {
+    color: var(--brand-olive);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  hr {
+    margin: 24px 0;
+    border: 0;
+    border-top: 1px solid var(--border-default);
+  }
+
+  blockquote {
+    margin: 16px 0;
+    padding: 12px 16px;
+    border-left: 3px solid var(--brand-primary);
+    border-radius: 0 8px 8px 0;
+    background: var(--brand-primary-soft);
+    color: var(--text-secondary);
+  }
+
+  table {
+    display: table;
+    width: 100%;
+    max-width: 100%;
+    margin: 18px 0;
+    overflow-x: auto;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-lg);
+    border-spacing: 0;
+    background: var(--surface-card);
+    font-size: 13px;
+  }
+
+  thead {
+    background: var(--surface-sidebar);
+  }
+
+  th,
+  td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-default);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  td {
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  tbody tr:nth-child(even) {
+    background: var(--surface-background);
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  code {
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--surface-sidebar);
+    font-family: Consolas, monospace;
+    font-size: 12px;
+  }
+
+  pre {
+    max-width: 100%;
+    margin: 16px 0;
+    padding: 16px;
+    overflow-x: auto;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    background: var(--surface-sidebar);
+  }
+
+  pre code {
+    padding: 0;
+    background: transparent;
+  }
+
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+
+  > :first-child {
+    margin-top: 0;
+  }
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+}
