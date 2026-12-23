@@ -19,6 +19,7 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 
 import { ConversationStore } from './state/conversation.store';
+import { ActionCard } from './components/action-card/action-card';
 
 import { MAX_MESSAGE_LENGTH } from '../../core/models/conversation.models';
 
@@ -38,6 +39,7 @@ interface SuggestedPrompt {
     MatMenuModule,
     MatDialogModule,
     MatButtonModule,
+    ActionCard,
   ],
   providers: [ConversationStore],
   templateUrl: './assistant.html',
@@ -49,9 +51,11 @@ export class Assistant implements OnInit {
 
   private readonly dialog = inject(MatDialog);
 
-  private readonly messageArea = viewChild<ElementRef<HTMLDivElement>>('messageArea');
+  private readonly messageArea =
+    viewChild<ElementRef<HTMLDivElement>>('messageArea');
 
-  private readonly deleteDialog = viewChild<TemplateRef<unknown>>('deleteDialog');
+  private readonly deleteDialog =
+    viewChild<TemplateRef<unknown>>('deleteDialog');
 
   readonly conversationToDelete = signal<{
     id: string;
@@ -141,8 +145,8 @@ export class Assistant implements OnInit {
       !content ||
       content.length > this.maxMessageLength ||
       this.store.busy() ||
-      this.store.loadingHistory() ||
-      this.store.error()
+      this.store.error() ||
+      this.store.uncertainAction() !== null
     ) {
       return;
     }

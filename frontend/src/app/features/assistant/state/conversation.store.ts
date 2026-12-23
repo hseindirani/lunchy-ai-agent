@@ -31,6 +31,11 @@ export class ConversationStore {
   private readonly currentError = signal<string | null>(null);
   private readonly outgoingMessage = signal<string | null>(null);
 
+  private readonly resolvingActionId = signal<string | null>(null);
+  private readonly actionsRefreshing = signal(false);
+  private readonly actionError = signal<string | null>(null);
+  private readonly uncertainActionId = signal<string | null>(null);
+
   readonly conversations = this.conversationList.asReadonly();
   readonly selectedConversation = this.activeConversation.asReadonly();
   readonly pendingActions = this.actionList.asReadonly();
@@ -43,15 +48,43 @@ export class ConversationStore {
   readonly error = this.currentError.asReadonly();
   readonly pendingMessage = this.outgoingMessage.asReadonly();
 
+  readonly resolvingAction = this.resolvingActionId.asReadonly();
+  readonly refreshingActions = this.actionsRefreshing.asReadonly();
+  readonly actionResolutionError = this.actionError.asReadonly();
+  readonly uncertainAction = this.uncertainActionId.asReadonly();
+
   readonly selectedId = computed(() => this.activeConversation()?.id ?? null);
 
-  readonly messages = computed<Message[]>(() => this.activeConversation()?.messages ?? []);
-
-  readonly busy = computed(
-    () => this.loadingHistory() || this.loadingConversation() || this.sending() || this.deleting(),
+  readonly messages = computed<Message[]>(
+    () => this.activeConversation()?.messages ?? [],
   );
 
-  readonly isEmpty = computed(() => this.messages().length === 0 && !this.pendingMessage());
+  readonly hasUnresolvedAction = computed(() =>
+    this.pendingActions().some(
+      (action) =>
+        action.status === 'pending' ||
+        action.status === 'executing',
+    ),
+  );
+
+  readonly actionBusy = computed(
+    () =>
+      this.resolvingAction() !== null ||
+      this.refreshingActions(),
+  );
+
+  readonly busy = computed(
+    () =>
+      this.loadingHistory() ||
+      this.loadingConversation() ||
+      this.sending() ||
+      this.deleting() ||
+      this.actionBusy(),
+  );
+
+  readonly isEmpty = computed(
+    () => this.messages().length === 0 && !this.pendingMessage(),
+  );
 
   loadConversations(): void {
     if (this.loadingHistory()) {
@@ -69,10 +102,14 @@ export class ConversationStore {
       )
       .subscribe({
         next: (conversations) => {
-          this.conversationList.set(this.sortConversations(conversations));
+          this.conversationList.set(
+            this.sortConversations(conversations),
+          );
         },
         error: () => {
-          this.currentError.set('Unable to load conversation history.');
+          this.currentError.set(
+            'Unable to load conversation history.',
+          );
         },
       });
   }
@@ -84,6 +121,7 @@ export class ConversationStore {
 
     this.activeConversation.set(null);
     this.actionList.set([]);
+    this.clearActionState();
     this.outgoingMessage.set(null);
     this.currentError.set(null);
   }
@@ -109,10 +147,13 @@ export class ConversationStore {
           this.activeConversation.set(conversation);
           this.upsertConversation(conversation);
           this.actionList.set(actions);
+          this.clearActionState();
           this.outgoingMessage.set(null);
         },
         error: () => {
-          this.currentError.set('Unable to open this conversation.');
+          this.currentError.set(
+            'Unable to open this conversation.',
+          );
         },
       });
   }
@@ -120,7 +161,12 @@ export class ConversationStore {
   sendMessage(content: string, onSuccess?: () => void): void {
     const message = content.trim();
 
-    if (this.busy() || !message || message.length > MAX_MESSAGE_LENGTH) {
+    if (
+      this.busy() ||
+      this.uncertainAction() !== null ||
+      !message ||
+      message.length > MAX_MESSAGE_LENGTH
+    ) {
       return;
     }
 
@@ -130,7 +176,9 @@ export class ConversationStore {
 
     const selected = this.activeConversation();
 
-    const conversation$ = selected ? of(selected) : this.api.createConversation();
+    const conversation$ = selected
+      ? of(selected)
+      : this.api.createConversation();
 
     conversation$
       .pipe(
@@ -144,7 +192,9 @@ export class ConversationStore {
             this.upsertConversation(conversation);
           }
 
-          return this.api.sendMessage(conversation.id, { content: message });
+          return this.api.sendMessage(conversation.id, {
+            content: message,
+          });
         }),
         takeUntilDestroyed(this.destroyRef),
         finalize(() => {
@@ -164,14 +214,20 @@ export class ConversationStore {
             ...current,
             title: response.title,
             updated_at: response.assistant_message.created_at,
-            messages: [...current.messages, response.user_message, response.assistant_message],
+            messages: [
+              ...current.messages,
+              response.user_message,
+              response.assistant_message,
+            ],
           };
 
           this.activeConversation.set(updated);
           this.upsertConversation(updated);
 
           this.actionList.update((existing) => {
-            const actions = new Map(existing.map((action) => [action.id, action]));
+            const actions = new Map(
+              existing.map((action) => [action.id, action]),
+            );
 
             for (const action of response.pending_actions ?? []) {
               actions.set(action.id, action);
@@ -192,7 +248,10 @@ export class ConversationStore {
       });
   }
 
-  deleteConversation(conversationId: string, onSuccess?: () => void): void {
+  deleteConversation(
+    conversationId: string,
+    onSuccess?: () => void,
+  ): void {
     if (this.busy()) {
       return;
     }
@@ -209,20 +268,164 @@ export class ConversationStore {
       .subscribe({
         next: () => {
           this.conversationList.update((conversations) =>
-            conversations.filter((conversation) => conversation.id !== conversationId),
+            conversations.filter(
+              (conversation) => conversation.id !== conversationId,
+            ),
           );
 
           if (this.selectedId() === conversationId) {
             this.activeConversation.set(null);
             this.actionList.set([]);
+            this.clearActionState();
             this.outgoingMessage.set(null);
           }
+
           onSuccess?.();
         },
         error: () => {
-          this.currentError.set('Unable to delete the conversation.');
+          this.currentError.set(
+            'Unable to delete the conversation.',
+          );
         },
       });
+  }
+
+  resolveAction(actionId: string, confirmed: boolean): void {
+    const conversationId = this.selectedId();
+
+    const action = this.pendingActions().find(
+      (item) => item.id === actionId,
+    );
+
+    if (
+      !conversationId ||
+      !action ||
+      this.busy() ||
+      this.uncertainAction() === actionId ||
+      action.status !== 'pending'
+    ) {
+      return;
+    }
+
+    if (Date.parse(action.expires_at) <= Date.now()) {
+      this.refreshActions();
+      return;
+    }
+
+    this.resolvingActionId.set(actionId);
+    this.actionError.set(null);
+
+    this.api
+      .resolveAction(conversationId, actionId, { confirmed })
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.resolvingActionId.set(null)),
+      )
+      .subscribe({
+        next: (updatedAction) => {
+          this.updateAction(updatedAction);
+          this.uncertainActionId.set(null);
+        },
+
+        error: () => {
+          this.uncertainActionId.set(actionId);
+
+          this.actionError.set(
+            'The action outcome could not be confirmed. ' +
+              'Checking its current status before allowing another operation.',
+          );
+
+          this.refreshActions();
+        },
+      });
+  }
+
+  refreshActions(): void {
+    const conversationId = this.selectedId();
+
+    if (
+      !conversationId ||
+      this.refreshingActions() ||
+      this.loadingConversation() ||
+      this.deleting() ||
+      this.sending()
+    ) {
+      return;
+    }
+
+    this.actionsRefreshing.set(true);
+
+    this.api
+      .listActions(conversationId)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.actionsRefreshing.set(false)),
+      )
+      .subscribe({
+        next: (actions) => {
+          this.actionList.set(actions);
+
+          const uncertainId = this.uncertainAction();
+
+          if (!uncertainId) {
+            this.actionError.set(null);
+            return;
+          }
+
+          const action = actions.find(
+            (item) => item.id === uncertainId,
+          );
+
+          if (!action) {
+            this.actionError.set(
+              'The action could not be located. ' +
+                'Review the conversation and business records.',
+            );
+            return;
+          }
+
+          if (action.status === 'pending') {
+            this.actionError.set(
+              'The action is still pending. Its previous request ' +
+                'may not have finished. Check its status again before proceeding.',
+            );
+            return;
+          }
+
+          this.uncertainActionId.set(null);
+          this.actionError.set(null);
+        },
+
+        error: () => {
+          this.actionError.set(
+            'Unable to retrieve the latest action status. ' +
+              'Refresh the status before attempting another operation.',
+          );
+        },
+      });
+  }
+
+  private updateAction(updatedAction: PendingAction): void {
+    this.actionList.update((actions) => {
+      const existing = actions.some(
+        (action) => action.id === updatedAction.id,
+      );
+
+      if (!existing) {
+        return [...actions, updatedAction];
+      }
+
+      return actions.map((action) =>
+        action.id === updatedAction.id
+          ? updatedAction
+          : action,
+      );
+    });
+  }
+
+  private clearActionState(): void {
+    this.actionError.set(null);
+    this.uncertainActionId.set(null);
   }
 
   refreshConversation(): void {
@@ -248,13 +451,22 @@ export class ConversationStore {
     };
 
     this.conversationList.update((conversations) =>
-      this.sortConversations([summary, ...conversations.filter((item) => item.id !== summary.id)]),
+      this.sortConversations([
+        summary,
+        ...conversations.filter(
+          (item) => item.id !== summary.id,
+        ),
+      ]),
     );
   }
 
-  private sortConversations(conversations: Conversation[]): Conversation[] {
+  private sortConversations(
+    conversations: Conversation[],
+  ): Conversation[] {
     return [...conversations].sort(
-      (a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime(),
+      (a, b) =>
+        new Date(b.updated_at).getTime() -
+        new Date(a.updated_at).getTime(),
     );
   }
 }

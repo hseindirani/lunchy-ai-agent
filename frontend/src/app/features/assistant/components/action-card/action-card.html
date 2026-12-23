@@ -1,0 +1,264 @@
+<article
+  class="action-card"
+  [attr.data-status]="action().status"
+>
+  <header class="action-header">
+    <div class="action-icon">
+      <i class="pi pi-shield" aria-hidden="true"></i>
+    </div>
+
+    <div class="action-heading">
+      <span class="eyebrow">AI BUSINESS ACTION</span>
+      <h3>{{ operationTitle() }}</h3>
+    </div>
+
+    <span class="status-badge" role="status">
+      {{ statusLabel() }}
+    </span>
+  </header>
+
+  <div class="action-content">
+    <p class="description">{{ description() }}</p>
+
+    @if (isCreateDrafts()) {
+      <div class="details-grid">
+        <div class="detail">
+          <span>Start date</span>
+          <strong>{{ action().arguments['start_date'] }}</strong>
+        </div>
+
+        <div class="detail">
+          <span>End date</span>
+          <strong>{{ action().arguments['end_date'] }}</strong>
+        </div>
+      </div>
+
+      <div class="information">
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        <span>
+          Quantities and estimated costs are calculated during execution.
+          No orders will be sent to suppliers.
+        </span>
+      </div>
+    }
+
+    @if (isRequestApproval()) {
+      <div class="details-grid">
+        <div class="detail">
+          <span>Purchase order</span>
+          <strong>#{{ action().arguments['order_id'] }}</strong>
+        </div>
+      </div>
+
+      <div class="information">
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        <span>
+          This submits the order for internal approval.
+          It does not approve or send the order.
+        </span>
+      </div>
+    }
+
+    @if (uncertain()) {
+      <div class="feedback warning">
+        <i class="pi pi-exclamation-triangle"></i>
+        <span>
+          The previous request outcome is uncertain.
+          Refresh the action status before proceeding.
+        </span>
+      </div>
+    }
+
+    @switch (action().status) {
+      @case ('pending') {
+        @if (locallyExpired()) {
+          <div class="feedback warning">
+            <i class="pi pi-clock"></i>
+            <span>
+              The confirmation window has elapsed.
+              Refresh to verify the backend status.
+            </span>
+          </div>
+        } @else {
+          <div class="expiration">
+            <i class="pi pi-clock"></i>
+            <span>Confirmation expires in {{ countdown() }}</span>
+          </div>
+        }
+      }
+
+      @case ('executing') {
+        <div class="feedback">
+          <i class="pi pi-spin pi-spinner"></i>
+          <span>
+            The backend reports that this operation is executing.
+            Refresh to check its current status.
+          </span>
+        </div>
+      }
+
+      @case ('completed') {
+        @if (action().result?.is_error) {
+          <div class="feedback danger">
+            <i class="pi pi-exclamation-circle"></i>
+            <span>{{ action().result?.content }}</span>
+          </div>
+        } @else {
+          <div class="feedback success">
+            <i class="pi pi-check-circle"></i>
+            <span>Operation completed successfully.</span>
+          </div>
+
+          @if (draftsResult(); as result) {
+            <div class="result-section">
+              <h4>Created purchase orders</h4>
+
+              @for (order of result.created_orders; track order.order_id) {
+                <div class="order-result">
+                  <div>
+                    <strong>{{ order.supplier }}</strong>
+                    <span>
+                      Order #{{ order.order_id }} ·
+                      {{ order.item_count }} items
+                    </span>
+                  </div>
+
+                  <strong>
+                    {{ order.estimated_cost | currency:'DKK':'code':'1.2-2' }}
+                  </strong>
+                </div>
+              } @empty {
+                <p class="empty-result">
+                  No purchasing requirements were identified.
+                </p>
+              }
+
+              <div class="result-total">
+                <span>Total estimated cost</span>
+                <strong>
+                  {{ result.total_estimated_cost | currency:'DKK':'code':'1.2-2' }}
+                </strong>
+              </div>
+            </div>
+          } @else if (approvalResult(); as result) {
+            <div class="result-section">
+              <div class="details-grid">
+                <div class="detail">
+                  <span>Purchase order</span>
+                  <strong>#{{ result.order_id }}</strong>
+                </div>
+
+                <div class="detail">
+                  <span>Estimated cost</span>
+                  <strong>
+                    {{ result.estimated_cost | currency:result.currency:'code':'1.2-2' }}
+                  </strong>
+                </div>
+              </div>
+
+              <h4>Required approvals</h4>
+
+              <div class="approval-roles">
+                @for (role of result.required_approvals; track role) {
+                  <span>{{ role }}</span>
+                }
+              </div>
+
+              <p class="empty-result">
+                Awaiting formal internal approval.
+              </p>
+            </div>
+          } @else {
+            <div class="information">
+              <i class="pi pi-info-circle"></i>
+              <span>
+                Detailed execution results are unavailable.
+                Review the purchase orders workspace.
+              </span>
+            </div>
+          }
+        }
+      }
+
+      @case ('declined') {
+        <div class="feedback">
+          <i class="pi pi-times-circle"></i>
+          <span>Action declined. Nothing was executed.</span>
+        </div>
+      }
+
+      @case ('expired') {
+        <div class="feedback warning">
+          <i class="pi pi-clock"></i>
+          <span>Confirmation expired. Nothing was executed.</span>
+        </div>
+      }
+
+      @case ('failed') {
+        <div class="feedback danger">
+          <i class="pi pi-exclamation-circle"></i>
+          <span>
+            {{ action().result?.content || 'Action execution failed.' }}
+          </span>
+        </div>
+      }
+    }
+  </div>
+
+  @if (
+    action().status === 'pending' &&
+    !locallyExpired() &&
+    !uncertain() &&
+    supported()
+  ) {
+    <footer class="action-footer">
+      <button
+        type="button"
+        class="decline-button"
+        [disabled]="!canResolve()"
+        (click)="resolveAction(false)"
+      >
+        Decline
+      </button>
+
+      <button
+        type="button"
+        class="confirm-button"
+        [disabled]="!canResolve()"
+        (click)="resolveAction(true)"
+      >
+        @if (resolving()) {
+          <i class="pi pi-spin pi-spinner"></i>
+          Processing...
+        } @else {
+          <i class="pi pi-check"></i>
+          Confirm action
+        }
+      </button>
+    </footer>
+  }
+
+  @if (
+    uncertain() ||
+    locallyExpired() ||
+    action().status === 'executing'
+  ) {
+    <footer class="action-footer">
+      <button
+        type="button"
+        class="decline-button refresh-button"
+        [disabled]="disabled() || resolving()"
+        (click)="refresh.emit()"
+      >
+        <i class="pi pi-refresh"></i>
+        Refresh status
+      </button>
+    </footer>
+  }
+
+  @if (action().resolved_at; as resolvedAt) {
+    <div class="resolved-date">
+      Resolved {{ resolvedAt | date:'MMM d, yyyy · HH:mm' }}
+    </div>
+  }
+</article>

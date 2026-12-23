@@ -257,16 +257,54 @@
                 </div>
                 }
 
-                @if (store.pendingActions().length > 0) {
-                <div class="action-notice">
-                    <i class="pi pi-shield"></i>
+                @if (
+                    store.pendingActions().length > 0 ||
+                    store.actionResolutionError()
+                ) {
+                <section
+                    class="action-section"
+                    aria-label="AI business actions"
+                >
+                    <div class="action-section-heading">
+                        <div>
+                            <i class="pi pi-shield" aria-hidden="true"></i>
+                            <span>Business actions</span>
+                        </div>
 
-                    <span>
-                        This conversation contains AI action requests.
-                        Action review controls are not yet available.
-                        No action is confirmed through this interface.
-                    </span>
-                </div>
+                        <button
+                            type="button"
+                            class="action-refresh"
+                            [disabled]="store.busy()"
+                            (click)="store.refreshActions()"
+                        >
+                            <i
+                                class="pi"
+                                [class.pi-refresh]="!store.refreshingActions()"
+                                [class.pi-spinner]="store.refreshingActions()"
+                                [class.pi-spin]="store.refreshingActions()"
+                            ></i>
+                            Refresh
+                        </button>
+                    </div>
+
+                    @if (store.actionResolutionError(); as error) {
+                    <div class="action-error" role="alert">
+                        <i class="pi pi-exclamation-triangle"></i>
+                        <span>{{ error }}</span>
+                    </div>
+                    }
+
+                    @for (action of store.pendingActions(); track action.id) {
+                    <app-action-card
+                        [action]="action"
+                        [disabled]="store.busy()"
+                        [resolving]="store.resolvingAction() === action.id"
+                        [uncertain]="store.uncertainAction() === action.id"
+                        (resolve)="store.resolveAction(action.id, $event)"
+                        (refresh)="store.refreshActions()"
+                    />
+                    }
+                </section>
                 }
 
             </div>
@@ -274,6 +312,15 @@
         </div>
 
         <footer class="composer-area">
+
+            @if (store.uncertainAction()) {
+            <div class="composer-warning" role="status">
+                <i class="pi pi-info-circle"></i>
+                <span>
+                    Refresh the business action status before continuing.
+                </span>
+            </div>
+            }
 
             <form class="message-composer" (ngSubmit)="submitMessage()">
 
@@ -286,7 +333,10 @@
                     [ngModel]="draft()"
                     (ngModelChange)="draft.set($event)"
                     (keydown)="handleComposerKeydown($event)"
-                    [readonly]="store.busy()"
+                    [readonly]="
+                        store.busy() ||
+                        store.uncertainAction() !== null
+                    "
                 ></textarea>
 
                 <div class="composer-toolbar">
@@ -310,8 +360,8 @@
                                 !draft().trim() ||
                                 draft().length > maxMessageLength ||
                                 store.busy() ||
-                                store.loadingHistory() ||
-                                !!store.error()
+                                !!store.error() ||
+                                store.uncertainAction() !== null
                             "
                         >
                             <i class="pi"
