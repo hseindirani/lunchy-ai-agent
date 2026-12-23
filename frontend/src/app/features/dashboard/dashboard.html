@@ -1,1 +1,535 @@
-<p>dashboard works!</p>
+<div class="dashboard">
+
+  <!-- Page heading -->
+
+  <header class="dashboard-header">
+    <div>
+      <span class="eyebrow">
+        <i class="pi pi-chart-bar"></i>
+        BUSINESS INTELLIGENCE
+      </span>
+
+      <h1>Business overview</h1>
+
+      <p>
+        Monitor sales performance, inventory and purchasing
+        activity across Lunchy.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="refresh-button"
+      [disabled]="store.loading()"
+      (click)="store.refreshAll()"
+    >
+      <i
+        class="pi pi-refresh"
+        [class.pi-spin]="store.loading()"
+      ></i>
+      Refresh
+    </button>
+  </header>
+
+  <!-- Date filters -->
+
+  <section class="date-toolbar">
+    <div class="date-selection">
+      <i class="pi pi-calendar"></i>
+
+      <div>
+        <span class="field-label">Reporting period</span>
+
+        <strong>
+          {{ store.dateRange().start_date | date:'d MMM yyyy':'UTC' }}
+          –
+          {{ store.dateRange().end_date | date:'d MMM yyyy':'UTC' }}
+        </strong>
+      </div>
+    </div>
+
+    <div class="date-presets">
+      @for (preset of presets; track preset.value) {
+        <button
+          type="button"
+          [class.active]="store.datePreset() === preset.value"
+          [disabled]="store.loadingSales()"
+          (click)="selectPreset(preset.value)"
+        >
+          {{ preset.label }}
+        </button>
+      }
+
+      <button
+        type="button"
+        [class.active]="store.datePreset() === 'custom'"
+        [disabled]="store.loadingSales()"
+        (click)="toggleCustomRange()"
+      >
+        <i class="pi pi-calendar"></i>
+        Custom
+      </button>
+    </div>
+  </section>
+
+  @if (customRangeOpen()) {
+    <section class="custom-range">
+      <label>
+        Start date
+        <input
+          type="date"
+          [ngModel]="customStart()"
+          (ngModelChange)="customStart.set($event)"
+        />
+      </label>
+
+      <label>
+        End date
+        <input
+          type="date"
+          [ngModel]="customEnd()"
+          (ngModelChange)="customEnd.set($event)"
+        />
+      </label>
+
+      <button
+        type="button"
+        class="primary-button"
+        [disabled]="store.loadingSales()"
+        (click)="applyCustomRange()"
+      >
+        Apply period
+      </button>
+
+      @if (store.dateError()) {
+        <p class="validation-error" role="alert">
+          {{ store.dateError() }}
+        </p>
+      }
+    </section>
+  }
+
+  <!-- Sales overview -->
+
+  <div class="section-heading">
+    <div>
+      <h2>Sales performance</h2>
+      <p>Business results for your selected period</p>
+    </div>
+  </div>
+
+  @if (store.loadingSales()) {
+    <div class="kpi-grid" aria-label="Loading sales analytics">
+      @for (item of [1, 2, 3, 4]; track item) {
+        <div class="panel kpi-skeleton">
+          <div class="skeleton skeleton-icon"></div>
+          <div class="skeleton skeleton-label"></div>
+          <div class="skeleton skeleton-value"></div>
+        </div>
+      }
+    </div>
+
+    <div class="sales-charts-grid">
+      <div class="panel chart-skeleton skeleton"></div>
+      <div class="panel chart-skeleton skeleton"></div>
+    </div>
+  } @else if (store.salesError()) {
+    <div class="panel error-state" role="alert">
+      <i class="pi pi-exclamation-circle"></i>
+      <p>{{ store.salesError() }}</p>
+
+      <button
+        type="button"
+        class="secondary-button"
+        (click)="store.loadSales()"
+      >
+        Try again
+      </button>
+    </div>
+  } @else if (store.summary(); as summary) {
+
+    <!-- KPI cards -->
+
+    <div class="kpi-grid">
+      @for (kpi of kpis(); track kpi.label) {
+        <article class="panel kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">{{ kpi.label }}</span>
+
+            <div
+              class="kpi-icon"
+              [class.olive]="kpi.tone === 'olive'"
+            >
+              <i class="pi" [class]="kpi.icon"></i>
+            </div>
+          </div>
+
+          <strong class="kpi-value">{{ kpi.value }}</strong>
+
+          <span class="kpi-description">
+            {{ kpi.description }}
+          </span>
+        </article>
+      }
+    </div>
+
+    @if (store.hasSales()) {
+
+      <!-- Revenue and transaction charts -->
+
+      <div class="sales-charts-grid">
+
+        <article class="panel chart-panel">
+          <div class="panel-heading">
+            <div>
+              <h3>Revenue performance</h3>
+              <p>Daily revenue across the reporting period</p>
+            </div>
+
+            <span class="chart-unit">DKK</span>
+          </div>
+
+          <div
+            echarts
+            [options]="revenueChart()"
+            class="chart"
+            role="img"
+            aria-label="Daily revenue line chart"
+          ></div>
+        </article>
+
+        <article class="panel chart-panel">
+          <div class="panel-heading">
+            <div>
+              <h3>Transaction activity</h3>
+              <p>Daily recorded transactions</p>
+            </div>
+
+            <div class="panel-icon olive">
+              <i class="pi pi-chart-bar"></i>
+            </div>
+          </div>
+
+          <div
+            echarts
+            [options]="transactionsChart()"
+            class="chart"
+            role="img"
+            aria-label="Daily transaction bar chart"
+          ></div>
+        </article>
+
+      </div>
+
+      <!-- Product performance -->
+
+      <div class="product-grid">
+
+        <article class="panel chart-panel">
+          <div class="panel-heading">
+            <div>
+              <h3>Top-performing products</h3>
+              <p>Five leading products in the selected period</p>
+            </div>
+
+            <div class="segmented-control">
+              <button
+                type="button"
+                [class.active]="store.productRanking() === 'quantity'"
+                (click)="setRanking('quantity')"
+              >
+                Quantity
+              </button>
+
+              <button
+                type="button"
+                [class.active]="store.productRanking() === 'revenue'"
+                (click)="setRanking('revenue')"
+              >
+                Revenue
+              </button>
+            </div>
+          </div>
+
+          <div
+            echarts
+            [options]="productChart()"
+            class="chart product-chart"
+            role="img"
+            aria-label="Top-performing products bar chart"
+          ></div>
+        </article>
+
+        @if (summary.best_selling_product; as bestSeller) {
+          <article class="best-seller-card">
+
+            <div class="best-seller-top">
+              <span class="eyebrow">PRODUCT SPOTLIGHT</span>
+
+              <div class="trophy-icon">
+                <i class="pi pi-trophy"></i>
+              </div>
+            </div>
+
+            <div class="best-seller-content">
+              <span>Best-selling product</span>
+              <h2>{{ bestSeller.name }}</h2>
+              <p>Highest quantity sold in the selected period.</p>
+            </div>
+
+            <div class="best-seller-metrics">
+              <div>
+                <span>Units sold</span>
+                <strong>
+                  {{ bestSeller.quantity_sold | number }}
+                </strong>
+              </div>
+
+              <div>
+                <span>Revenue</span>
+                <strong>{{ formatMoney(bestSeller.revenue) }}</strong>
+              </div>
+            </div>
+
+          </article>
+        }
+
+      </div>
+
+    } @else {
+      <div class="panel empty-state">
+        <div class="empty-icon">
+          <i class="pi pi-chart-line"></i>
+        </div>
+
+        <h3>No sales recorded</h3>
+        <p>Select another reporting period to explore sales data.</p>
+      </div>
+    }
+
+  }
+
+  <!-- Operational overview -->
+
+  <div class="section-heading operations-heading">
+    <div>
+      <h2>Business operations</h2>
+      <p>Current inventory and purchasing conditions</p>
+    </div>
+
+    <span class="current-status">
+      <span class="status-dot"></span>
+      Current status
+    </span>
+  </div>
+
+  @if (store.loadingOperations()) {
+    <div class="operations-grid">
+      <div class="panel chart-skeleton skeleton"></div>
+      <div class="panel chart-skeleton skeleton"></div>
+    </div>
+  } @else if (store.operationsError()) {
+    <div class="panel error-state" role="alert">
+      <i class="pi pi-exclamation-circle"></i>
+      <p>{{ store.operationsError() }}</p>
+
+      <button
+        type="button"
+        class="secondary-button"
+        (click)="store.loadOperations()"
+      >
+        Try again
+      </button>
+    </div>
+  } @else {
+
+    <div class="operations-grid">
+
+      <!-- Inventory -->
+
+      @if (store.inventory(); as inventory) {
+        <article class="panel operations-panel">
+
+          <div class="panel-heading">
+            <div>
+              <h3>Inventory health</h3>
+              <p>Ingredients requiring attention</p>
+            </div>
+
+            <div class="panel-icon">
+              <i class="pi pi-box"></i>
+            </div>
+          </div>
+
+          <div class="inventory-metrics">
+            <div>
+              <span>Total ingredients</span>
+              <strong>{{ inventory.total_ingredients }}</strong>
+            </div>
+
+            <div>
+              <span>Low stock</span>
+              <strong class="warning-text">
+                {{ inventory.low_stock_count }}
+              </strong>
+            </div>
+
+            <div>
+              <span>Out of stock</span>
+              <strong class="danger-text">
+                {{ inventory.out_of_stock_count }}
+              </strong>
+            </div>
+          </div>
+
+          @if (inventory.alerts.length) {
+
+            <div class="inventory-list">
+
+              @for (alert of inventory.alerts; track alert.ingredient) {
+                <div class="inventory-item">
+
+                  <div class="inventory-item-header">
+                    <strong>{{ alert.ingredient }}</strong>
+
+                    <span
+                      class="stock-badge"
+                      [class.danger]="isOutOfStock(alert)"
+                    >
+                      {{ isOutOfStock(alert) ? 'Out of stock' : 'Low stock' }}
+                    </span>
+                  </div>
+
+                  <div class="stock-progress">
+                    <div
+                      class="stock-progress-fill"
+                      [class.danger]="isOutOfStock(alert)"
+                      [style.width.%]="stockPercentage(alert)"
+                    ></div>
+                  </div>
+
+                  <div class="stock-description">
+                    <span>
+                      {{ formatNumber(alert.quantity) }} {{ alert.unit }}
+                      available
+                    </span>
+
+                    <span>
+                      Min. {{ formatNumber(alert.minimum_quantity) }}
+                      {{ alert.unit }}
+                    </span>
+                  </div>
+
+                </div>
+              }
+
+            </div>
+
+          } @else {
+            <div class="empty-state compact">
+              <div class="empty-icon success">
+                <i class="pi pi-check-circle"></i>
+              </div>
+
+              <h3>Inventory is healthy</h3>
+              <p>No ingredients currently require attention.</p>
+            </div>
+          }
+
+        </article>
+      }
+
+      <!-- Procurement -->
+
+      @if (store.procurement(); as procurement) {
+        <article class="panel operations-panel">
+
+          <div class="panel-heading">
+            <div>
+              <h3>Procurement overview</h3>
+              <p>Purchase orders and approval activity</p>
+            </div>
+
+            <div class="panel-icon olive">
+              <i class="pi pi-shopping-cart"></i>
+            </div>
+          </div>
+
+          @if (procurement.total_orders > 0) {
+            <div class="procurement-visual">
+
+              <div
+                echarts
+                [options]="procurementChart()"
+                class="procurement-chart"
+                role="img"
+                aria-label="Purchase order status breakdown"
+              ></div>
+
+              <div class="procurement-legend">
+                @for (status of procurementStatuses(); track status.label) {
+                  <div class="legend-row">
+                    <span
+                      class="legend-dot"
+                      [style.background]="status.color"
+                    ></span>
+
+                    <span>{{ status.label }}</span>
+                    <strong>{{ status.count }}</strong>
+                  </div>
+                }
+              </div>
+
+            </div>
+          } @else {
+            <div class="empty-state compact">
+              <i class="pi pi-shopping-cart"></i>
+              <h3>No purchase orders</h3>
+            </div>
+          }
+
+          <div class="procurement-values">
+            <div>
+              <span>Pending approval value</span>
+              <strong>
+                {{ formatMoney(procurement.pending_approval_value) }}
+              </strong>
+            </div>
+
+            <div>
+              <span>Approved order value</span>
+              <strong>
+                {{ formatMoney(procurement.approved_value) }}
+              </strong>
+            </div>
+          </div>
+
+          <p class="procurement-note">
+            Values represent estimated purchasing costs, not actual expenditure.
+          </p>
+
+          <div class="panel-footer">
+            <a routerLink="/purchase-orders">
+              Purchase orders
+              <i class="pi pi-arrow-right"></i>
+            </a>
+
+            <a routerLink="/approvals">
+              View approvals
+              <i class="pi pi-arrow-right"></i>
+            </a>
+          </div>
+
+        </article>
+      }
+
+    </div>
+
+  }
+
+  <footer class="dashboard-footer">
+    <i class="pi pi-database"></i>
+    Business analytics powered by Lunchy operational data.
+  </footer>
+
+</div>
