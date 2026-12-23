@@ -27,7 +27,10 @@ class MCPClient:
                 "DB_PORT",
                 "DB_NAME",
                 "DB_USER",
-                "DB_PASSWORD"
+                "DB_PASSWORD",
+                "DB_SSLMODE",
+                "PGSSLROOTCERT",
+                "HF_HOME"
             ]
             if key in os.environ
         }
