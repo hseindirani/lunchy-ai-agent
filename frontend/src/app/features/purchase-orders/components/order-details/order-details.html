@@ -1,0 +1,556 @@
+<div class="details-drawer">
+
+  <!-- Header -->
+
+  <header class="drawer-header">
+    <div>
+      <span class="eyebrow">PURCHASE ORDER</span>
+
+      <h2 mat-dialog-title>
+        Order #{{ store.selectedOrderId() }}
+      </h2>
+
+      @if (store.selectedOrder(); as order) {
+        <p>{{ order.supplier }}</p>
+      }
+    </div>
+
+    <button
+      type="button"
+      class="icon-button"
+      aria-label="Close order details"
+      [disabled]="store.busy() || store.outcomeUncertain()"
+      (click)="close()"
+    >
+      <i class="pi pi-times"></i>
+    </button>
+  </header>
+
+  <!-- Scrollable content -->
+
+  <div class="drawer-content">
+
+    @if (store.loadingDetails()) {
+      <div class="state-container" role="status">
+        <i class="pi pi-spinner pi-spin"></i>
+        <h3>Loading order details</h3>
+        <p>Retrieving purchasing and approval information.</p>
+      </div>
+    }
+
+    @else if (store.detailsError()) {
+      <div class="state-container error-state" role="alert">
+        <i class="pi pi-exclamation-circle"></i>
+        <h3>Unable to load order details</h3>
+        <p>{{ store.detailsError() }}</p>
+
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="store.refreshSelectedOrder()"
+        >
+          <i class="pi pi-refresh"></i>
+          Try again
+        </button>
+      </div>
+    }
+
+    @else if (store.selectedOrder(); as order) {
+
+      <!-- Order overview -->
+
+      <section class="overview-card">
+
+        <div class="overview-top">
+          <div>
+            <span class="field-label">Estimated total cost</span>
+
+            <strong class="total-cost">
+              {{ order.estimated_cost
+                | currency:'DKK':'':'1.2-2' }}
+              <small>DKK</small>
+            </strong>
+          </div>
+
+          <span
+            class="status-badge"
+            [class]="'status-' + order.status"
+          >
+            <span class="status-dot"></span>
+            {{ statusLabels[order.status] }}
+          </span>
+        </div>
+
+        <div class="metadata-grid">
+
+          <div class="metadata-item">
+            <span class="field-label">Supplier</span>
+            <strong>{{ order.supplier }}</strong>
+          </div>
+
+          <div class="metadata-item">
+            <span class="field-label">Created</span>
+            <strong>
+              {{ order.created_at | date:'dd MMM yyyy, HH:mm' }}
+            </strong>
+          </div>
+
+          <div class="metadata-item">
+            <span class="field-label">Historical period</span>
+            <strong>
+              {{ order.historical_start_date | date:'dd MMM yyyy' }}
+              –
+              {{ order.historical_end_date | date:'dd MMM yyyy' }}
+            </strong>
+          </div>
+
+          <div class="metadata-item">
+            <span class="field-label">Expected delivery</span>
+            <strong>
+              {{ order.expected_delivery_date
+                ? (order.expected_delivery_date | date:'dd MMM yyyy')
+                : 'Not scheduled' }}
+            </strong>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- Order items -->
+
+      <section class="detail-section">
+
+        <div class="section-heading">
+          <div>
+            <h3>Order items</h3>
+            <p>Calculated ingredient requirements and supplier packages.</p>
+          </div>
+
+          <span class="count-label">
+            {{ order.items.length }}
+            {{ order.items.length === 1 ? 'item' : 'items' }}
+          </span>
+        </div>
+
+        @if (order.items.length === 0) {
+          <div class="empty-content">
+            No items recorded for this order.
+          </div>
+        } @else {
+          <div class="item-list">
+
+            @for (item of order.items; track $index) {
+              <article class="item-card">
+
+                <div class="item-heading">
+                  <div class="ingredient">
+                    <span class="ingredient-icon">
+                      <i class="pi pi-box"></i>
+                    </span>
+
+                    <div>
+                      <h4>{{ item.ingredient }}</h4>
+                      <span>
+                        {{ item.package_count }}
+                        {{ item.package_count === 1
+                          ? 'package' : 'packages' }}
+                      </span>
+                    </div>
+                  </div>
+
+                  <strong class="item-cost">
+                    {{ item.estimated_cost
+                      | currency:'DKK':'':'1.2-2' }} DKK
+                  </strong>
+                </div>
+
+                <div class="item-metadata">
+
+                  <div>
+                    <span>Required quantity</span>
+                    <strong>
+                      {{ item.required_quantity | number:'1.0-3' }}
+                      {{ item.unit }}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span>Ordered quantity</span>
+                    <strong>
+                      {{ item.order_quantity | number:'1.0-3' }}
+                      {{ item.unit }}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span>Package size</span>
+                    <strong>
+                      {{ item.package_quantity | number:'1.0-3' }}
+                      {{ item.unit }}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span>Price per package</span>
+                    <strong>
+                      {{ item.package_price
+                        | currency:'DKK':'':'1.2-2' }} DKK
+                    </strong>
+                  </div>
+
+                </div>
+
+              </article>
+            }
+
+          </div>
+
+          <div class="order-total">
+            <span>Total estimated cost</span>
+            <strong>
+              {{ order.estimated_cost
+                | currency:'DKK':'':'1.2-2' }} DKK
+            </strong>
+          </div>
+        }
+
+      </section>
+
+      <!-- Approval progress -->
+
+      @if (store.approvalHistory(); as history) {
+        <section class="detail-section">
+
+          <div class="section-heading">
+            <div>
+              <h3>Internal approval</h3>
+              <p>Required reviewer roles and approval progress.</p>
+            </div>
+
+            <i class="pi pi-shield section-icon"></i>
+          </div>
+
+          <div class="approval-panel">
+
+            @if (order.status === 'draft') {
+              <div class="approval-notice">
+                <i class="pi pi-info-circle"></i>
+                <span>
+                  This order is a draft and has not been submitted
+                  for internal approval.
+                </span>
+              </div>
+            }
+
+            @if (order.status === 'rejected') {
+              <div class="approval-notice rejected-notice">
+                <i class="pi pi-times-circle"></i>
+                <span>
+                  This order was rejected. No further decisions
+                  are permitted.
+                </span>
+              </div>
+            }
+
+            @if (approvalProgress().length > 0) {
+              <div class="progress-heading">
+                <span>Required approvals</span>
+                <strong>
+                  {{ completedApprovals() }} of
+                  {{ approvalProgress().length }}
+                </strong>
+              </div>
+
+              <div
+                class="progress-track"
+                role="progressbar"
+                aria-label="Required approvals completed"
+                [attr.aria-valuenow]="completedApprovals()"
+                [attr.aria-valuemin]="0"
+                [attr.aria-valuemax]="approvalProgress().length"
+              >
+                <div
+                  class="progress-fill"
+                  [style.width.%]="
+                    completedApprovals() /
+                    approvalProgress().length * 100
+                  "
+                ></div>
+              </div>
+
+              <div class="reviewer-list">
+
+                @for (reviewer of approvalProgress(); track reviewer.role) {
+                  <div class="reviewer-row">
+
+                    <span
+                      class="reviewer-icon"
+                      [class.reviewer-approved]="reviewer.approved"
+                    >
+                      <i
+                        class="pi"
+                        [class.pi-check]="reviewer.approved"
+                        [class.pi-user]="!reviewer.approved"
+                      ></i>
+                    </span>
+
+                    <strong>{{ reviewer.role | titlecase }}</strong>
+
+                    <span
+                      class="reviewer-status"
+                      [class.approved-text]="reviewer.approved"
+                    >
+                      @if (reviewer.approved) {
+                        Approved
+                      } @else if (order.status === 'rejected') {
+                        Closed
+                      } @else if (order.status === 'draft') {
+                        Required
+                      } @else {
+                        Awaiting approval
+                      }
+                    </span>
+
+                  </div>
+                }
+
+              </div>
+            }
+
+            @if (order.status === 'approved') {
+              <div class="approval-notice approved-notice">
+                <i class="pi pi-check-circle"></i>
+                <span>
+                  All required approvals have been received.
+                  This order has not been sent to its supplier.
+                </span>
+              </div>
+            }
+
+          </div>
+
+        </section>
+
+        <!-- Approval history -->
+
+        <section class="detail-section">
+
+          <div class="section-heading">
+            <div>
+              <h3>Approval history</h3>
+              <p>Recorded human decisions for this order.</p>
+            </div>
+
+            <span class="count-label">
+              {{ history.decisions.length }}
+            </span>
+          </div>
+
+          @if (history.decisions.length === 0) {
+            <div class="empty-content">
+              <i class="pi pi-history"></i>
+              No approval decisions recorded yet.
+            </div>
+          } @else {
+            <div class="history-list">
+
+              @for (record of history.decisions; track $index) {
+                <article class="history-record">
+
+                  <span
+                    class="history-icon"
+                    [class.history-approved]="record.decision === 'approved'"
+                    [class.history-rejected]="record.decision === 'rejected'"
+                  >
+                    <i
+                      class="pi"
+                      [class.pi-check]="record.decision === 'approved'"
+                      [class.pi-times]="record.decision === 'rejected'"
+                    ></i>
+                  </span>
+
+                  <div class="history-content">
+                    <div class="history-heading">
+                      <strong>
+                        {{ record.reviewer_role | titlecase }}
+                        {{ record.decision }} this order
+                      </strong>
+
+                      <time>
+                        {{ record.created_at | date:'dd MMM yyyy, HH:mm' }}
+                      </time>
+                    </div>
+
+                    <span class="reviewer-id">
+                      Reviewer: {{ record.reviewer_id }}
+                    </span>
+
+                    @if (record.comment) {
+                      <p class="history-comment">
+                        {{ record.comment }}
+                      </p>
+                    }
+                  </div>
+
+                </article>
+              }
+
+            </div>
+          }
+
+        </section>
+      }
+
+    }
+
+    <!-- Submission feedback -->
+
+    @if (store.successMessage()) {
+      <div class="feedback success-feedback" role="status">
+        <i class="pi pi-check-circle"></i>
+        <span>{{ store.successMessage() }}</span>
+      </div>
+    }
+
+    @if (store.submissionError()) {
+      <div class="feedback error-feedback" role="alert">
+        <i class="pi pi-exclamation-circle"></i>
+        <span>{{ store.submissionError() }}</span>
+      </div>
+    }
+
+    @if (store.outcomeUncertain()) {
+      <div class="feedback warning-feedback" role="alert">
+        <i class="pi pi-exclamation-triangle"></i>
+        <div>
+          <strong>Latest order status required</strong>
+          <p>
+            Refresh the order before attempting another decision.
+          </p>
+        </div>
+      </div>
+    }
+
+    <!-- Decision confirmation -->
+
+    @if (decision(); as selectedDecision) {
+      <section class="decision-panel">
+
+        <h3>
+          {{ selectedDecision === 'approved'
+            ? 'Confirm approval'
+            : 'Confirm rejection' }}
+        </h3>
+
+        <p>
+          @if (selectedDecision === 'approved') {
+            Your approval will be recorded permanently.
+            Additional approvals may still be required.
+          } @else {
+            Rejecting this order will close the approval process.
+            This decision cannot be reversed.
+          }
+        </p>
+
+        <label for="decision-comment">
+          Comment <span>(optional)</span>
+        </label>
+
+        <textarea
+          id="decision-comment"
+          rows="4"
+          [maxlength]="maxCommentLength"
+          [ngModel]="comment()"
+          (ngModelChange)="comment.set($event)"
+          placeholder="Add a note about your decision..."
+        ></textarea>
+
+        <span class="character-count">
+          {{ comment().length }} / {{ maxCommentLength }}
+        </span>
+
+        <div class="decision-actions">
+
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="cancelDecision()"
+          >
+            Cancel
+          </button>
+
+          <button
+            type="button"
+            class="primary-button"
+            [class.danger-button]="selectedDecision === 'rejected'"
+            [disabled]="!canConfirmDecision()"
+            (click)="confirmDecision()"
+          >
+            {{ selectedDecision === 'approved'
+              ? 'Confirm approval'
+              : 'Confirm rejection' }}
+          </button>
+
+        </div>
+
+      </section>
+    }
+
+  </div>
+
+  <!-- Footer -->
+
+  <footer class="drawer-footer">
+
+    @if (store.submitting()) {
+      <div class="processing-message" role="status">
+        <i class="pi pi-spinner pi-spin"></i>
+        Recording your decision...
+      </div>
+    } @else {
+
+      <div class="footer-information">
+        <i class="pi pi-lock"></i>
+        <span>Internal purchasing record</span>
+      </div>
+
+      <div class="footer-actions">
+
+        <button
+          type="button"
+          class="secondary-button"
+          [disabled]="store.busy()"
+          (click)="store.refreshSelectedOrder()"
+        >
+          <i class="pi pi-refresh"></i>
+          Refresh
+        </button>
+
+        @if (!decision() && store.canReject()) {
+          <button
+            type="button"
+            class="reject-button"
+            (click)="prepareDecision('rejected')"
+          >
+            Reject
+          </button>
+        }
+
+        @if (!decision() && store.canApprove()) {
+          <button
+            type="button"
+            class="primary-button"
+            (click)="prepareDecision('approved')"
+          >
+            <i class="pi pi-check"></i>
+            Approve
+          </button>
+        }
+
+      </div>
+    }
+
+  </footer>
+
+</div>

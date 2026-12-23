@@ -1,1 +1,372 @@
-<p>purchase-orders works!</p>
+<div class="orders-page">
+
+  <!-- Page header -->
+
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">PROCUREMENT</span>
+
+      <h1>Purchase orders</h1>
+
+      <p>
+        Manage purchasing requirements, review orders and track
+        internal approvals.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="secondary-button"
+      [disabled]="store.busy()"
+      (click)="store.loadOrders()"
+    >
+      <i
+        class="pi pi-refresh"
+        [class.pi-spin]="store.loadingOrders()"
+        aria-hidden="true"
+      ></i>
+      Refresh
+    </button>
+  </header>
+
+  <!-- Summary cards -->
+
+  <section class="summary-grid" aria-label="Purchase order summary">
+
+    <button
+      type="button"
+      class="summary-card"
+      [class.selected]="store.statusFilter() === 'all'"
+      (click)="updateStatus('all')"
+    >
+      <div class="summary-top">
+        <span>Total orders</span>
+        <span class="summary-icon neutral">
+          <i class="pi pi-shopping-cart"></i>
+        </span>
+      </div>
+
+      <strong>
+        {{ store.loadingOrders() || store.ordersError()
+          ? '—' : store.statusCounts().total }}
+      </strong>
+
+      <span class="summary-description">
+        All purchase orders
+      </span>
+    </button>
+
+    <button
+      type="button"
+      class="summary-card"
+      [class.selected]="store.statusFilter() === 'draft'"
+      (click)="updateStatus('draft')"
+    >
+      <div class="summary-top">
+        <span>Drafts</span>
+        <span class="summary-icon caramel">
+          <i class="pi pi-file-edit"></i>
+        </span>
+      </div>
+
+      <strong>
+        {{ store.loadingOrders() || store.ordersError()
+          ? '—' : store.statusCounts().draft }}
+      </strong>
+
+      <span class="summary-description">
+        Not submitted for approval
+      </span>
+    </button>
+
+    <button
+      type="button"
+      class="summary-card"
+      [class.selected]="store.statusFilter() === 'pending_approval'"
+      (click)="updateStatus('pending_approval')"
+    >
+      <div class="summary-top">
+        <span>Awaiting approval</span>
+        <span class="summary-icon warning">
+          <i class="pi pi-clock"></i>
+        </span>
+      </div>
+
+      <strong>
+        {{ store.loadingOrders() || store.ordersError()
+          ? '—' : store.statusCounts().pending }}
+      </strong>
+
+      <span class="summary-description">
+        Pending internal review
+      </span>
+    </button>
+
+    <button
+      type="button"
+      class="summary-card"
+      [class.selected]="store.statusFilter() === 'approved'"
+      (click)="updateStatus('approved')"
+    >
+      <div class="summary-top">
+        <span>Approved</span>
+        <span class="summary-icon success">
+          <i class="pi pi-check-circle"></i>
+        </span>
+      </div>
+
+      <strong>
+        {{ store.loadingOrders() || store.ordersError()
+          ? '—' : store.statusCounts().approved }}
+      </strong>
+
+      <span class="summary-description">
+        Internally approved orders
+      </span>
+    </button>
+
+  </section>
+
+  <!-- Purchase orders table -->
+
+  <section class="orders-panel">
+
+    <div class="panel-heading">
+      <div>
+        <h2>Order directory</h2>
+        <p>Review and manage your purchasing activity.</p>
+      </div>
+
+      @if (!store.loadingOrders() && !store.ordersError()) {
+        <span class="record-count">
+          {{ store.filteredOrders().length }}
+          {{ store.filteredOrders().length === 1 ? 'order' : 'orders' }}
+        </span>
+      }
+    </div>
+
+    <!-- Filters -->
+
+    <div class="toolbar">
+
+      <div class="search-field">
+        <i class="pi pi-search" aria-hidden="true"></i>
+
+        <input
+          type="search"
+          placeholder="Search supplier or order ID..."
+          aria-label="Search purchase orders"
+          [ngModel]="store.search()"
+          (ngModelChange)="updateSearch($event)"
+        />
+      </div>
+
+      <div class="toolbar-filters">
+
+        <div class="select-field">
+          <i class="pi pi-filter" aria-hidden="true"></i>
+
+          <select
+            aria-label="Filter by status"
+            [ngModel]="store.statusFilter()"
+            (ngModelChange)="updateStatus($event)"
+          >
+            @for (option of statusOptions; track option.value) {
+              <option [value]="option.value">
+                {{ option.label }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div class="select-field">
+          <i class="pi pi-sort-alt" aria-hidden="true"></i>
+
+          <select
+            aria-label="Sort purchase orders"
+            [ngModel]="store.sort()"
+            (ngModelChange)="updateSort($event)"
+          >
+            @for (option of sortOptions; track option.value) {
+              <option [value]="option.value">
+                {{ option.label }}
+              </option>
+            }
+          </select>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Loading state -->
+
+    @if (store.loadingOrders()) {
+      <div class="state-container" role="status">
+        <i class="pi pi-spin pi-spinner state-icon"></i>
+        <h3>Loading purchase orders</h3>
+        <p>Retrieving the latest purchasing information.</p>
+      </div>
+    }
+
+    <!-- Error state -->
+
+    @else if (store.ordersError()) {
+      <div class="state-container error-state" role="alert">
+        <i class="pi pi-exclamation-circle state-icon"></i>
+        <h3>Unable to load orders</h3>
+        <p>{{ store.ordersError() }}</p>
+
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="store.loadOrders()"
+        >
+          Try again
+        </button>
+      </div>
+    }
+
+    <!-- Empty state -->
+
+    @else if (store.filteredOrders().length === 0) {
+      <div class="state-container">
+        <i class="pi pi-inbox state-icon"></i>
+
+        @if (store.orders().length === 0) {
+          <h3>No purchase orders yet</h3>
+          <p>Purchase orders will appear here once created.</p>
+        } @else {
+          <h3>No matching orders</h3>
+          <p>Try changing your search or filters.</p>
+
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="resetFilters()"
+          >
+            Clear filters
+          </button>
+        }
+      </div>
+    }
+
+    <!-- Order records -->
+
+    @else {
+      <div class="table-container">
+        <table class="orders-table">
+
+          <thead>
+            <tr>
+              <th scope="col">Order</th>
+              <th scope="col">Supplier</th>
+              <th scope="col">Historical period</th>
+              <th scope="col">Created</th>
+              <th scope="col" class="numeric">Estimated cost</th>
+              <th scope="col">Status</th>
+              <th scope="col">
+                <span class="sr-only">Actions</span>
+              </th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (order of visibleOrders(); track order.order_id) {
+              <tr
+                [class.active-row]="
+                  store.selectedOrder()?.order_id === order.order_id
+                "
+              >
+                <td>
+                  <span class="order-id">
+                    #{{ order.order_id }}
+                  </span>
+                </td>
+
+                <td>
+                  <div class="supplier-cell">
+                    <span class="supplier-icon">
+                      <i class="pi pi-building"></i>
+                    </span>
+
+                    <span class="supplier-name">
+                      {{ order.supplier }}
+                    </span>
+                  </div>
+                </td>
+
+                <td>
+                  <div class="period-cell">
+                    <span>
+                      {{ order.historical_start_date
+                        | date:'dd MMM yyyy' }}
+                    </span>
+
+                    <span class="period-end">
+                      to {{ order.historical_end_date
+                        | date:'dd MMM yyyy' }}
+                    </span>
+                  </div>
+                </td>
+
+                <td class="created-date">
+                  {{ order.created_at | date:'dd MMM yyyy' }}
+                </td>
+
+                <td class="numeric cost-cell">
+                  {{ order.estimated_cost
+                    | currency:'DKK':'code':'1.2-2' }}
+                </td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class]="'status-' + order.status"
+                  >
+                    <span class="status-dot"></span>
+                    {{ statusLabel(order.status) }}
+                  </span>
+                </td>
+
+                <td class="action-cell">
+                  <button
+                    type="button"
+                    class="view-button"
+                    [disabled]="store.busy() || store.outcomeUncertain()"
+                    [attr.aria-label]="'View purchase order ' + order.order_id"
+                    (click)="openOrder(order.order_id)"
+                  >
+                    View
+                    <i class="pi pi-angle-right"></i>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+
+        </table>
+      </div>
+
+      <mat-paginator
+        [length]="store.filteredOrders().length"
+        [pageIndex]="currentPage()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[10, 25, 50]"
+        [showFirstLastButtons]="true"
+        (page)="changePage($event)"
+        aria-label="Purchase order pagination"
+      />
+    }
+
+  </section>
+
+  <div class="information-note">
+    <i class="pi pi-info-circle" aria-hidden="true"></i>
+
+    <p>
+      Purchase orders are internal purchasing records.
+      Approved orders have not been sent to suppliers.
+    </p>
+  </div>
+
+</div>

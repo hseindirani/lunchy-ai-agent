@@ -1,1 +1,449 @@
-<p>approvals works!</p>
+<div class="approvals-page">
+
+  <!-- Page header -->
+
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">GOVERNANCE</span>
+
+      <h1>Approvals</h1>
+
+      <p>
+        Review purchasing decisions and maintain human oversight
+        of business operations.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="secondary-button"
+      [disabled]="busy()"
+      (click)="loadQueue()"
+    >
+      <i
+        class="pi pi-refresh"
+        [class.pi-spin]="loading()"
+        aria-hidden="true"
+      ></i>
+      Refresh
+    </button>
+  </header>
+
+  <!-- Summary -->
+
+  <section class="summary-grid" aria-label="Approval summary">
+
+    <article class="summary-card">
+      <div class="summary-top">
+        <span>Pending approvals</span>
+
+        <span class="summary-icon warning">
+          <i class="pi pi-clock"></i>
+        </span>
+      </div>
+
+      <strong>
+        {{ loading() || error() ? '—' : pendingCount() }}
+      </strong>
+
+      <span class="summary-description">
+        Orders awaiting internal decisions
+      </span>
+    </article>
+
+    <article class="summary-card">
+      <div class="summary-top">
+        <span>Requires your approval</span>
+
+        <span class="summary-icon caramel">
+          <i class="pi pi-user"></i>
+        </span>
+      </div>
+
+      <strong>
+        {{ loading() || error() || unavailableCount()
+          ? '—' : requiresMyApproval().length }}
+      </strong>
+
+      <span class="summary-description">
+        Outstanding approvals for your role
+      </span>
+    </article>
+
+    <article class="summary-card">
+      <div class="summary-top">
+        <span>Pending estimated cost</span>
+
+        <span class="summary-icon olive">
+          <i class="pi pi-wallet"></i>
+        </span>
+      </div>
+
+      <strong class="monetary-value">
+        @if (loading() || error()) {
+          —
+        } @else {
+          {{ pendingCost() | currency:'DKK':'':'1.2-2' }}
+          <small>DKK</small>
+        }
+      </strong>
+
+      <span class="summary-description">
+        Total value of orders under review
+      </span>
+    </article>
+
+  </section>
+
+  <!-- Governance notice -->
+
+  <section class="governance-note">
+    <span class="governance-icon">
+      <i class="pi pi-shield"></i>
+    </span>
+
+    <div>
+      <h3>Human-controlled purchasing</h3>
+
+      <p>
+        AI-generated purchase orders require human confirmation
+        and the applicable internal approvals. Approval does not
+        send an order to its supplier.
+      </p>
+    </div>
+
+    <span class="role-label">
+      <i class="pi pi-user"></i>
+      {{ auth.user()?.role | titlecase }}
+    </span>
+  </section>
+
+  <!-- Approval queue -->
+
+  <section class="queue-panel">
+
+    <div class="panel-heading">
+      <div>
+        <h2>Approval queue</h2>
+
+        <p>Review outstanding purchase orders.</p>
+      </div>
+
+      @if (!loading() && !error()) {
+        <span class="record-count">
+          {{ filteredQueue().length }}
+          {{ filteredQueue().length === 1 ? 'order' : 'orders' }}
+        </span>
+      }
+    </div>
+
+    <div class="filter-tabs" aria-label="Filter approval queue">
+
+      <button
+        type="button"
+        [class.active]="filter() === 'all'"
+        [attr.aria-pressed]="filter() === 'all'"
+        (click)="filter.set('all')"
+      >
+        All pending
+      </button>
+
+      <button
+        type="button"
+        [class.active]="filter() === 'requires-me'"
+        [attr.aria-pressed]="filter() === 'requires-me'"
+        (click)="filter.set('requires-me')"
+      >
+        Requires my approval
+
+        @if (!loading() && !error() && !unavailableCount()) {
+          <span class="tab-count">
+            {{ requiresMyApproval().length }}
+          </span>
+        }
+      </button>
+
+      <button
+        type="button"
+        [class.active]="filter() === 'other'"
+        [attr.aria-pressed]="filter() === 'other'"
+        (click)="filter.set('other')"
+      >
+        Other pending
+      </button>
+
+    </div>
+
+    <!-- Loading -->
+
+    @if (loading()) {
+      <div class="state-container" role="status">
+        <i class="pi pi-spinner pi-spin state-icon"></i>
+
+        <h3>Loading approval queue</h3>
+
+        <p>
+          Retrieving purchase orders and approval requirements.
+        </p>
+      </div>
+    }
+
+    <!-- Error -->
+
+    @else if (error()) {
+      <div class="state-container error-state" role="alert">
+        <i class="pi pi-exclamation-circle state-icon"></i>
+
+        <h3>Unable to load approvals</h3>
+
+        <p>{{ error() }}</p>
+
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="loadQueue()"
+        >
+          Try again
+        </button>
+      </div>
+    }
+
+    @else {
+
+      @if (unavailableCount() > 0) {
+        <div class="queue-warning" role="alert">
+          <i class="pi pi-exclamation-triangle"></i>
+
+          <span>
+            Some approval requirements could not be verified.
+            Refresh the queue or open the affected order.
+          </span>
+        </div>
+      }
+
+      <!-- Empty -->
+
+      @if (filteredQueue().length === 0) {
+        <div class="state-container">
+          <i class="pi pi-check-circle state-icon"></i>
+
+          @if (queue().length === 0) {
+            <h3>You're all caught up</h3>
+
+            <p>
+              There are no purchase orders awaiting approval.
+            </p>
+          } @else {
+            <h3>No matching verified orders</h3>
+
+            <p>
+              No orders match the selected approval filter.
+            </p>
+
+            <button
+              type="button"
+              class="secondary-button"
+              (click)="filter.set('all')"
+            >
+              View all pending
+            </button>
+          }
+        </div>
+      }
+
+      <!-- Queue records -->
+
+      @else {
+        <div class="queue-list">
+
+          @for (item of filteredQueue(); track item.order.order_id) {
+
+            <article
+              class="approval-card"
+              [class.requires-attention]="canApprove(item)"
+            >
+
+              <div class="order-heading">
+
+                <div class="order-identity">
+                  <span class="supplier-icon">
+                    <i class="pi pi-building"></i>
+                  </span>
+
+                  <div>
+                    <span class="order-reference">
+                      PURCHASE ORDER #{{ item.order.order_id }}
+                    </span>
+
+                    <h3>{{ item.order.supplier }}</h3>
+                  </div>
+                </div>
+
+                <div class="order-value">
+                  <span>Estimated cost</span>
+
+                  <strong>
+                    {{ item.order.estimated_cost
+                      | currency:'DKK':'':'1.2-2' }} DKK
+                  </strong>
+                </div>
+
+              </div>
+
+              <div class="order-metadata">
+
+                <div>
+                  <span>Historical period</span>
+
+                  <strong>
+                    {{ item.order.historical_start_date
+                      | date:'dd MMM yyyy' }}
+                    –
+                    {{ item.order.historical_end_date
+                      | date:'dd MMM yyyy' }}
+                  </strong>
+                </div>
+
+                <div>
+                  <span>Created</span>
+
+                  <strong>
+                    {{ item.order.created_at
+                      | date:'dd MMM yyyy' }}
+                  </strong>
+                </div>
+
+              </div>
+
+              <!-- Approval requirements -->
+
+              @if (hasCurrentHistory(item) && item.history; as history) {
+
+                <div class="approval-progress">
+
+                  <div class="progress-heading">
+                    <span>Approval progress</span>
+
+                    <strong>
+                      {{ completedApprovals(item) }}
+                      of {{ history.required_approvals.length }}
+                    </strong>
+                  </div>
+
+                  @if (history.required_approvals.length > 0) {
+                    <div
+                      class="progress-track"
+                      role="progressbar"
+                      aria-label="Required approvals completed"
+                      [attr.aria-valuenow]="completedApprovals(item)"
+                      [attr.aria-valuemin]="0"
+                      [attr.aria-valuemax]="history.required_approvals.length"
+                    >
+                      <div
+                        class="progress-fill"
+                        [style.width.%]="
+                          completedApprovals(item) /
+                          history.required_approvals.length * 100
+                        "
+                      ></div>
+                    </div>
+                  }
+
+                  <div class="reviewer-roles">
+
+                    @for (role of history.required_approvals; track role) {
+                      <span
+                        class="reviewer-chip"
+                        [class.reviewer-approved]="roleApproved(item, role)"
+                      >
+                        <i
+                          class="pi"
+                          [class.pi-check-circle]="roleApproved(item, role)"
+                          [class.pi-clock]="!roleApproved(item, role)"
+                        ></i>
+
+                        {{ role | titlecase }}
+
+                        @if (roleApproved(item, role)) {
+                          · Approved
+                        } @else {
+                          · Pending
+                        }
+                      </span>
+                    }
+
+                  </div>
+
+                </div>
+
+              } @else {
+                <div class="history-unavailable">
+                  <i class="pi pi-info-circle"></i>
+                  Latest approval requirements unavailable.
+                </div>
+              }
+
+              <!-- Review action -->
+
+              <div class="card-footer">
+
+                @if (canApprove(item)) {
+                  <span class="attention-label">
+                    <span class="attention-dot"></span>
+                    Requires your approval
+                  </span>
+                } @else if (
+                  hasCurrentHistory(item) &&
+                  hasAlreadyDecided(item)
+                ) {
+                  <span class="reviewed-label">
+                    <i class="pi pi-check-circle"></i>
+                    Your role has already recorded a decision
+                  </span>
+                } @else if (hasCurrentHistory(item)) {
+                  <span class="reviewed-label">
+                    <i class="pi pi-clock"></i>
+                    Awaiting other required approvals
+                  </span>
+                } @else {
+                  <span class="reviewed-label">
+                    Review required
+                  </span>
+                }
+
+                <button
+                  type="button"
+                  class="review-button"
+                  [class.primary-button]="canApprove(item)"
+                  [disabled]="busy() || store.outcomeUncertain()"
+                  [attr.aria-label]="
+                    'Review purchase order ' + item.order.order_id
+                  "
+                  (click)="openOrder(item.order.order_id)"
+                >
+                  Review order
+                  <i class="pi pi-arrow-right"></i>
+                </button>
+
+              </div>
+
+            </article>
+          }
+
+        </div>
+      }
+
+    }
+
+  </section>
+
+  <div class="information-note">
+    <i class="pi pi-lock"></i>
+
+    <p>
+      Approval decisions are permanently recorded with the
+      authenticated reviewer identity, role and timestamp.
+    </p>
+  </div>
+
+</div>
