@@ -4,12 +4,14 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+
 from api.routers import health, conversations
 from mcp_integration.client import MCPClient
 from api.routers import auth
 from api.routers.purchase_orders import (
     router as purchase_orders_router
 )
+from api.routers.dashboard import router as dashboard_router
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -62,4 +64,9 @@ app.include_router(
     purchase_orders_router,
     prefix="/api",
     tags=["Purchase Orders"]
+)
+app.include_router(
+    dashboard_router,
+    prefix="/api",
+    tags=["Dashboard"]
 )
