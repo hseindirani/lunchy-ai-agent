@@ -4,6 +4,10 @@ from api.dependencies import (
     get_current_user,
     verify_request_origin
 )
+from api.rate_limit import (
+    check_login_rate_limit,
+    clear_login_attempts
+)
 from api.schemas.auth import LoginRequest, UserResponse
 from api.security import (
     AUTH_COOKIE_NAME,
@@ -27,6 +31,8 @@ def login(
     response: Response
 ):
 
+    check_login_rate_limit(request.username)
+
     user = authenticate_user(
         request.username,
         request.password
@@ -37,6 +43,8 @@ def login(
             status_code=401,
             detail="Invalid username or password."
         )
+
+    clear_login_attempts(request.username)
 
     token = create_access_token(user.id)
 
