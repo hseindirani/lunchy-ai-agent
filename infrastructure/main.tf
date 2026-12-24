@@ -69,6 +69,11 @@ module "postgresql" {
       start_ip_address = var.local_public_ip
       end_ip_address   = var.local_public_ip
     }
+
+    azure-services = {
+      start_ip_address = "0.0.0.0"
+      end_ip_address   = "0.0.0.0"
+    }
   }
 }
 
@@ -79,4 +84,30 @@ module "container_app_environment" {
   resource_group_name        = azurerm_resource_group.main.name
   location                   = azurerm_resource_group.main.location
   log_analytics_workspace_id = module.monitoring.id
+}
+
+module "backend_container_app" {
+  source = "./modules/container-app"
+
+  name                         = "ca-${var.project_name}-backend-${var.environment}"
+  resource_group_name          = azurerm_resource_group.main.name
+  container_app_environment_id = module.container_app_environment.id
+
+  container_name = "backend"
+  image          = "mcr.microsoft.com/azuredocs/containerapps-helloworld:latest"
+
+  cpu          = 1
+  memory       = "2Gi"
+  min_replicas = 0
+  max_replicas = 2
+
+  identity_id = module.backend_identity.id
+
+  target_port      = 80
+  external_enabled = false
+
+  depends_on = [
+    azurerm_role_assignment.backend_acr_pull,
+    azurerm_role_assignment.backend_application_secrets
+  ]
 }
