@@ -64,3 +64,12 @@ module "postgresql" {
   database_name         = "lunchy"
   backup_retention_days = 7
 }
+
+module "container_app_environment" {
+  source = "./modules/container-app-environment"
+
+  name                       = "cae-${var.project_name}-${var.environment}"
+  resource_group_name        = azurerm_resource_group.main.name
+  location                   = azurerm_resource_group.main.location
+  log_analytics_workspace_id = module.monitoring.id
+}

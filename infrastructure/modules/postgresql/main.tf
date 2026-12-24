@@ -20,6 +20,10 @@ resource "azurerm_postgresql_flexible_server" "main" {
     password_auth_enabled         = true
     active_directory_auth_enabled = false
   }
+
+  lifecycle {
+    ignore_changes = [zone]
+  }
 }
 
 resource "azurerm_postgresql_flexible_server_database" "main" {
