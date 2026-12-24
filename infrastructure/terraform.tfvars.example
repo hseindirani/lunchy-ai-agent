@@ -1,0 +1,4 @@
+subscription_id = "YOUR_AZURE_SUBSCRIPTION_ID"
+location        = "swedencentral"
+project_name    = "lunchyai"
+environment     = "demo"
