@@ -111,3 +111,28 @@ module "backend_container_app" {
     azurerm_role_assignment.backend_application_secrets
   ]
 }
+
+module "frontend_container_app" {
+  source = "./modules/container-app"
+
+  name                         = "ca-${var.project_name}-frontend-${var.environment}"
+  resource_group_name          = azurerm_resource_group.main.name
+  container_app_environment_id = module.container_app_environment.id
+
+  container_name = "frontend"
+  image          = "mcr.microsoft.com/azuredocs/containerapps-helloworld:latest"
+
+  cpu          = 0.25
+  memory       = "0.5Gi"
+  min_replicas = 0
+  max_replicas = 2
+
+  identity_id = module.frontend_identity.id
+
+  target_port      = 80
+  external_enabled = true
+
+  depends_on = [
+    azurerm_role_assignment.frontend_acr_pull
+  ]
+}
