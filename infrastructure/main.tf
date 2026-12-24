@@ -19,3 +19,19 @@ module "container_registry" {
   location            = azurerm_resource_group.main.location
   sku                 = "Basic"
 }
+
+module "backend_identity" {
+  source = "./modules/identity"
+
+  name                = "id-${var.project_name}-backend-${var.environment}"
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+}
+
+module "frontend_identity" {
+  source = "./modules/identity"
+
+  name                = "id-${var.project_name}-frontend-${var.environment}"
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+}
