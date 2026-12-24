@@ -63,6 +63,13 @@ module "postgresql" {
 
   database_name         = "lunchy"
   backup_retention_days = 7
+
+  firewall_rules = {
+    local-administration = {
+      start_ip_address = var.local_public_ip
+      end_ip_address   = var.local_public_ip
+    }
+  }
 }
 
 module "container_app_environment" {

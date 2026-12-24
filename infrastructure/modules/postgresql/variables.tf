@@ -48,3 +48,12 @@ variable "backup_retention_days" {
   type    = number
   default = 7
 }
+
+variable "firewall_rules" {
+  type = map(object({
+    start_ip_address = string
+    end_ip_address   = string
+  }))
+
+  default = {}
+}

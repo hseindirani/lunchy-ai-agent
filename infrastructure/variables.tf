@@ -36,3 +36,8 @@ variable "postgresql_administrator_password_version" {
   type    = number
   default = 1
 }
+
+variable "local_public_ip" {
+  type        = string
+  description = "Public IP allowed to access PostgreSQL for administration"
+}
