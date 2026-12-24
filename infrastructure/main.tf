@@ -45,3 +45,22 @@ module "key_vault" {
   tenant_id           = data.azurerm_client_config.current.tenant_id
   sku_name            = "standard"
 }
+
+module "postgresql" {
+  source = "./modules/postgresql"
+
+  name                = "psql-${var.project_name}-${var.environment}"
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+
+  postgresql_version = "17"
+  sku_name           = "B_Standard_B1ms"
+  storage_mb         = 32768
+
+  administrator_login            = var.postgresql_administrator_login
+  administrator_password         = var.postgresql_administrator_password
+  administrator_password_version = var.postgresql_administrator_password_version
+
+  database_name         = "lunchy"
+  backup_retention_days = 7
+}

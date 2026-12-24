@@ -20,3 +20,19 @@ variable "environment" {
   type        = string
   default     = "demo"
 }
+
+variable "postgresql_administrator_login" {
+  type    = string
+  default = "lunchyadmin"
+}
+
+variable "postgresql_administrator_password" {
+  type      = string
+  sensitive = true
+  ephemeral = true
+}
+
+variable "postgresql_administrator_password_version" {
+  type    = number
+  default = 1
+}
