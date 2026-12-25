@@ -33,3 +33,24 @@ resource "azurerm_role_assignment" "current_user_key_vault_secrets" {
   principal_id         = data.azurerm_client_config.current.object_id
   principal_type       = "User"
 }
+
+resource "azurerm_role_assignment" "deployment_acr_push" {
+  scope                = module.container_registry.id
+  role_definition_name = "AcrPush"
+  principal_id         = module.deployment_identity.principal_id
+  principal_type       = "ServicePrincipal"
+}
+
+resource "azurerm_role_assignment" "deployment_backend" {
+  scope                = module.backend_container_app.id
+  role_definition_name = "Container Apps Contributor"
+  principal_id         = module.deployment_identity.principal_id
+  principal_type       = "ServicePrincipal"
+}
+
+resource "azurerm_role_assignment" "deployment_frontend" {
+  scope                = module.frontend_container_app.id
+  role_definition_name = "Container Apps Contributor"
+  principal_id         = module.deployment_identity.principal_id
+  principal_type       = "ServicePrincipal"
+}
