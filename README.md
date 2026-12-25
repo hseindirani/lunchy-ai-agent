@@ -12,6 +12,33 @@ The application is deployed on Microsoft Azure using Terraform and automated Git
 
 The demo uses simulated business data. The first request may take longer because the application uses scale-to-zero to optimize cloud costs.
 
+## Application Screenshots
+
+### Business Dashboard
+
+Interactive business analytics with revenue metrics, sales trends, and transaction activity.
+
+![Business Dashboard](docs/screenshots/dashboard.png)
+
+### AI Business Assistant
+
+Natural language interaction with structured business data, multi-step tool execution, and actionable recommendations.
+
+![AI Assistant](docs/screenshots/ai-assistant.png)
+
+### Business Operations & Procurement
+
+| Inventory & Business Operations | Purchase Order Management |
+|---|---|
+| ![Business Operations](docs/screenshots/business-operations.png) | ![Purchase Orders](docs/screenshots/purchase-orders.png) |
+
+### Human-in-the-Loop & Approval Workflows
+
+| Agent Action Confirmation | Multi-Level Human Approval |
+|---|---|
+| ![Human Confirmation](docs/screenshots/human-confirmation.png) | ![Approval Workflow](docs/screenshots/approvals.png) |
+
+
 ## Key Features
 
 ### AI Assistant
