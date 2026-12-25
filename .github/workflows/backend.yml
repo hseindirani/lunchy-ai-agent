@@ -1,0 +1,156 @@
+name: Backend CI/CD
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "frontend/**"
+      - "infrastructure/**"
+      - "README.md"
+      - ".github/workflows/frontend.yml"
+
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - "frontend/**"
+      - "infrastructure/**"
+      - "README.md"
+      - ".github/workflows/frontend.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_DB: lunchy_test
+          POSTGRES_USER: lunchy_test
+          POSTGRES_PASSWORD: test-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lunchy_test -d lunchy_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_NAME: lunchy_test
+      DB_USER: lunchy_test
+      DB_PASSWORD: test-password
+      DB_SSLMODE: disable
+      ANTHROPIC_API_KEY: test-key
+      LANGFUSE_TRACING_ENABLED: "false"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch==2.16.0 \
+            --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+
+      - name: Enable pgvector
+        run: |
+          python -c "from database import engine; from sqlalchemy import text; exec('with engine.begin() as conn:\n    conn.execute(text(\"CREATE EXTENSION IF NOT EXISTS vector\"))')"
+
+      - name: Run database migrations
+        run: python -m alembic upgrade head
+
+      - name: Seed test database
+        run: |
+          python -m scripts.seed
+          python -m scripts.seed_suppliers
+
+      - name: Run unittest suite
+        run: |
+          python -m unittest -v \
+            tests.test_approval_policy \
+            tests.test_evaluators \
+            tests.test_judge \
+            tests.test_orchestrator \
+            tests.test_permissions \
+            tests.test_approval
+
+      - name: Run standalone tests
+        run: |
+          python -m tests.test_purchasing
+          python -m tests.test_embedding_failure
+          python -m tests.test_mcp_client
+
+  deploy:
+    name: Deploy backend to Azure
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    permissions:
+      contents: read
+      id-token: write
+
+    env:
+      RESOURCE_GROUP: rg-lunchyai-demo
+      ACR_NAME: lunchyaicrdemo
+      CONTAINER_APP: ca-lunchyai-backend-demo
+      IMAGE: lunchyaicrdemo.azurecr.io/lunchy-backend:${{ github.sha }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate with Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Authenticate with ACR
+        run: az acr login --name "$ACR_NAME"
+
+      - name: Build Docker image
+        run: docker build -t "$IMAGE" .
+
+      - name: Push Docker image
+        run: docker push "$IMAGE"
+
+      - name: Deploy backend revision
+        run: |
+          az containerapp update \
+            --name "$CONTAINER_APP" \
+            --resource-group "$RESOURCE_GROUP" \
+            --image "$IMAGE"
+
+      - name: Verify application readiness
+        run: |
+          curl --fail --show-error --silent \
+            --retry 10 \
+            --retry-all-errors \
+            --retry-delay 15 \
+            --max-time 120 \
+            "https://ca-lunchyai-frontend-demo.salmonrock-de96a639.swedencentral.azurecontainerapps.io/api/health/ready"
