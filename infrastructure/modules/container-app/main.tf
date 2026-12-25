@@ -110,4 +110,9 @@ resource "azurerm_container_app" "main" {
       percentage      = 100
     }
   }
+  lifecycle {
+    ignore_changes = [
+      template[0].container[0].image
+    ]
+  }
 }
