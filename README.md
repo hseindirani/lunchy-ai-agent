@@ -1,355 +1,293 @@
-# Lunchy AI — Business Operations Agent
+# Lunchy AI — AI Business Operations Platform
 
-Lunchy AI is an agentic AI application designed around a real food business use case.
+Lunchy AI is a full-stack agentic AI platform designed to help food businesses analyze sales, monitor inventory, access internal business knowledge, and automate purchasing workflows through natural language.
 
-The application helps store managers analyze sales, monitor inventory, retrieve internal business knowledge, estimate purchasing requirements, and automate supplier purchasing workflows through natural language.
+Built around a real food business use case, the platform goes beyond a traditional chatbot by dynamically executing business tools, combining information from multiple data sources, and supporting operational decisions while maintaining human control over sensitive operations.
 
-Rather than functioning as a standalone chatbot, the agent dynamically selects and executes business tools, combines information from multiple sources, and supports operational decisions while maintaining human control over sensitive operations.
+## Live Demo
 
-## Features
+[Explore Lunchy AI](https://ca-lunchyai-frontend-demo.salmonrock-de96a639.swedencentral.azurecontainerapps.io)
 
-### AI Agent
+The application is deployed on Microsoft Azure using Terraform and automated GitHub Actions CI/CD pipelines.
 
-- Custom agent orchestration using Claude
-- Dynamic tool selection and multi-step tool execution
-- Multi-turn conversations and conversation history
-- Reasoning across structured business data and internal documents
-- Model Context Protocol (MCP) integration
-- Tool execution guardrails and error handling
+The demo uses simulated business data. The first request may take longer because the application uses scale-to-zero to optimize cloud costs.
 
-### Sales and Inventory Management
+## Key Features
 
-- Revenue analysis across selected periods
-- Best-selling product identification
-- Product-specific sales analysis
-- Inventory monitoring and low-stock detection
-- Product availability based on ingredients and recipes
-- Historical ingredient consumption analysis
-- Transactional sales registration and inventory updates
-- Stock movement tracking
+### AI Assistant
 
-### Retrieval-Augmented Generation (RAG)
+- Natural language interaction with business data.
+- Custom multi-step agent orchestration using Claude.
+- Dynamic tool selection and execution through Model Context Protocol (MCP).
+- Multi-turn conversations with persistent conversation history.
+- Retrieval-Augmented Generation (RAG) for internal business knowledge.
 
-- Semantic search across internal business documents
-- Document ingestion, chunking, and embedding generation
-- Vector similarity search using PostgreSQL and pgvector
-- Retrieval of supplier agreements, purchasing policies, inventory guidelines, and store procedures
-- Source citations in knowledge-based responses
-- Combined reasoning across retrieved documents and structured business data
+### Business Analytics & Inventory
 
-### Purchasing Automation
+- Interactive dashboards for revenue, sales trends, and product performance.
+- Inventory monitoring and low-stock detection.
+- Product availability based on ingredients and recipes.
+- Historical ingredient consumption analysis.
+- Supplier-specific purchasing recommendations.
 
-- Demand estimation based on historical ingredient consumption
-- Purchasing requirements based on current inventory and minimum stock thresholds
-- Supplier-specific purchasing recommendations
-- Package size, minimum order quantity, and cost calculations
-- Persistent purchase order draft creation
-- Purchase order details and approval history
+### Procurement Automation
 
-### Human Approval and Safety
+- Estimate purchasing requirements using historical consumption and current inventory.
+- Calculate supplier order quantities, package sizes, and estimated costs.
+- Generate and persist purchase order drafts.
+- Submit purchase orders for internal approval.
+- Track order status and approval history.
 
-- Explicit user confirmation before agent-initiated write operations
-- Role-based purchase order approval requirements
-- Additional owner approval for high-value purchase orders
-- Separate human approval workflow
-- Persistent approval decisions and reviewer history
-- Read-only and write tool permission enforcement
-- Protection against repeated tool execution
-- Prompt injection safeguards
-- Execution limits and controlled error handling
+### Human-in-the-Loop & Security
 
-The agent cannot approve or reject purchase orders on behalf of human reviewers. Approved orders are not automatically submitted to suppliers.
+- Authentication and role-based access control for owners and managers.
+- Explicit human confirmation before agent-initiated write operations.
+- Multi-level purchase order approval workflows.
+- Tool permission enforcement and execution guardrails.
+- Prompt injection safeguards and login rate limiting.
 
-## Tech Stack
+The AI agent cannot approve or reject purchase orders on behalf of human reviewers.
 
-**AI & Agent Engineering**
+## Technology Stack
 
-- Claude API (Anthropic)
-- Custom Python agent orchestration
-- Model Context Protocol (MCP)
-- Retrieval-Augmented Generation (RAG)
-- Sentence Transformers
-- LLM-as-a-Judge
+| Area | Technologies |
+|---|---|
+| AI & Agent Engineering | Claude API, Custom Agent Orchestration, MCP, RAG, Sentence Transformers |
+| Backend | Python, FastAPI, SQLAlchemy, Alembic |
+| Frontend | Angular, TypeScript, ECharts, Nginx |
+| Database | PostgreSQL, pgvector |
+| Authentication | JWT, HttpOnly Cookies, RBAC |
+| Evaluation & Testing | Automated Agent Evaluation, LLM-as-a-Judge, unittest |
+| Observability | Langfuse, OpenTelemetry, Azure Log Analytics |
+| Cloud | Microsoft Azure, Container Apps, Container Registry, Key Vault, PostgreSQL Flexible Server |
+| Infrastructure as Code | Terraform |
+| DevOps | Docker, Docker Compose, GitHub Actions, OIDC |
 
-**Backend & Database**
+## System Architecture
 
-- Python
-- PostgreSQL
-- pgvector
-- SQLAlchemy
-- Alembic
+```mermaid
+flowchart TD
+    U[Owner / Manager] --> FE[Angular Frontend / Nginx]
+    FE --> API[FastAPI Backend]
 
-**Evaluation & Testing**
+    API --> AUTH[Authentication and Authorization]
+    API --> AGENT[AI Agent Orchestrator]
+    API --> SERVICES[Business Services]
 
-- Custom automated evaluation framework
-- Agent execution tracing
-- unittest
-- Unit and integration testing
+    AGENT <--> LLM[Claude API]
+    AGENT --> MCP[MCP Client / Server]
+    AGENT --> GUARD[Write Permissions and Human Confirmation]
 
-**Observability**
+    MCP --> SERVICES
+    MCP --> RAG[RAG Knowledge Retrieval]
+    GUARD --> SERVICES
 
-- Langfuse
-- OpenTelemetry
+    SERVICES --> DB[(PostgreSQL + pgvector)]
+    RAG --> DB
 
-**Development Tools**
-
-- Git / GitHub
-- VS Code
-- Python virtual environments
-
-## Architecture
-
-```text
-User
-  │
-  ▼
-Conversational Interface (CLI)
-  │
-  ▼
-Agent Orchestrator ◄────► Claude API
-  │
-  ├── Conversation Management
-  ├── Tool Selection and Execution
-  ├── Permission Enforcement
-  ├── Human Confirmation
-  └── Execution Tracing
-  │
-  ▼
-MCP Client
-  │
-  ▼
-MCP Server
-  │
-  ├──► Sales Tools
-  │
-  ├──► Inventory Tools
-  │
-  ├──► Purchasing Tools
-  │
-  ├──► Purchase Order Tools
-  │
-  ├──► Approval History Tools
-  │
-  └──► Knowledge Retrieval
-          │
-          ▼
-    Business Services / RAG
-          │
-          ▼
-    PostgreSQL + pgvector
+    AGENT -.-> OBS[Langfuse]
 ```
 
-The application separates AI reasoning, tool execution, business logic, and data persistence.
+The architecture separates AI reasoning, tool execution, business logic, and data persistence.
 
-The agent determines which tools are required to answer a question or complete a task. MCP provides a standardized interface for discovering and executing those tools.
+The language model determines which tools are required to complete a task, while deterministic Python services handle business calculations, database transactions, purchasing rules, and approval policies.
 
-Business calculations, database transactions, purchasing rules, and approval requirements are handled by deterministic Python services rather than the language model.
+This separation improves maintainability, reliability, and control over agent behavior.
 
-PostgreSQL stores business data, purchase orders, approval records, internal documents, and vector embeddings.
+## How the AI Agent Works
 
-## Agent Execution Flow
+1. The user submits a natural language request.
+2. The agent determines which business tools are required.
+3. Tool permissions and execution constraints are checked.
+4. The agent retrieves business data or relevant internal documents.
+5. Additional tools are executed when necessary.
+6. The agent generates a response grounded in the retrieved information.
 
-```text
-User Request
-      │
-      ▼
-Understand Request
-      │
-      ▼
-Select Relevant Tools
-      │
-      ▼
-Validate Permissions
-      │
-      ├── Read Operation
-      │       └── Execute Tool
-      │
-      └── Write Operation
-              ├── Request Confirmation
-              ├── Confirmed → Execute Tool
-              └── Declined  → Block Operation
-      │
-      ▼
-Return Tool Results to LLM
-      │
-      ▼
-Additional Tools Required?
-      │
-      ├── Yes → Continue Execution
-      │
-      └── No  → Generate Final Response
+Sensitive write operations require explicit human confirmation before execution.
+
+### Example Interactions
+
+**Sales Analysis**
+
+> What was our total revenue between December 7 and December 13, 2026, and which product sold the most?
+
+**Inventory Monitoring**
+
+> Which ingredients are running low, and how many House Chicken sandwiches can we currently prepare?
+
+**Business Knowledge**
+
+> Compare the delivery schedules and ordering deadlines of our dairy and produce suppliers.
+
+**Procurement Automation**
+
+> Based on our ingredient consumption between December 7 and December 13, 2026, what should we order?
+
+The agent can combine multiple business tools within a single interaction to answer complex questions and support operational decisions.
+
+## Retrieval-Augmented Generation (RAG)
+
+The platform uses semantic search to retrieve relevant information from internal business documents, including supplier agreements, purchasing policies, inventory guidelines, and store procedures.
+
+The RAG pipeline includes:
+
+- Document ingestion and chunking.
+- Embedding generation using Sentence Transformers.
+- Vector storage and similarity search using PostgreSQL and pgvector.
+- Context retrieval and source citations.
+
+The agent can combine retrieved knowledge with structured business data to provide more informed and grounded responses.
+
+## Purchasing & Approval Workflow
+
+```mermaid
+flowchart TD
+    A[Historical Consumption and Current Inventory] --> B[Purchasing Requirements]
+    B --> C[Supplier Recommendations]
+    C --> D[Human Confirmation]
+    D --> E[Purchase Order Draft]
+    E --> F[Confirm Approval Request]
+    F --> G[Pending Approval]
+
+    G --> H{Order Value}
+    H -->|Up to 3000 DKK| I[Manager Approval]
+    H -->|Above 3000 DKK| J[Manager and Owner Approval]
+
+    I --> K[Approved or Rejected]
+    J --> K
 ```
-
-The agent can execute multiple tools within a single interaction, allowing it to retrieve information, combine results, and complete multi-step business tasks.
-
-Execution limits, duplicate tool detection, permission checks, and error handling help keep agent behavior controlled.
-
-## Purchasing and Approval Workflow
-
-```text
-Historical Ingredient Consumption
-              +
-Current Inventory and Stock Thresholds
-              │
-              ▼
-Estimate Purchasing Requirements
-              │
-              ▼
-Generate Supplier Recommendations
-              │
-              ▼
-Human Confirmation
-              │
-              ▼
-Create Purchase Order Drafts
-              │
-              ▼
-Request Internal Approval
-     (Separate Confirmation)
-              │
-              ▼
-Pending Approval
-              │
-              ├── Orders up to 3,000 DKK
-              │       └── Manager Approval
-              │
-              └── Orders above 3,000 DKK
-                      ├── Manager Approval
-                      └── Owner Approval
-              │
-              ▼
-       Approved / Rejected
-```
-
-Purchasing recommendations consider historical ingredient consumption, current stock, minimum stock thresholds, supplier package sizes, prices, and minimum order requirements.
-
-Purchase order drafts are persisted transactionally. Submitting a draft for internal approval requires separate user confirmation.
 
 Approval decisions are handled through a separate human review interface and recorded with reviewer identity, role, decision, and timestamp.
 
 The current workflow ends at internal approval. Supplier submission, payment, and delivery execution are not automated.
 
-## Example Interactions
+## AI Evaluation & Testing
 
-### Sales Analysis
+The project includes an automated evaluation framework covering tool selection, argument accuracy, response quality, retrieval performance, and agent safety.
 
-> What was our total revenue last week, and which product sold the most?
-
-The agent retrieves revenue and product sales information using the relevant business tools.
-
-### Inventory Monitoring
-
-> Which ingredients are running low, and how many House Chicken sandwiches can we currently prepare?
-
-The agent analyzes current inventory levels and calculates product availability based on ingredient quantities and recipes.
-
-### Business Knowledge
-
-> Compare the delivery schedules and ordering deadlines of our dairy and produce suppliers.
-
-The agent retrieves relevant sections from supplier agreements and generates a response supported by document citations.
-
-### Purchasing Automation
-
-> Based on last week's consumption, what ingredients should we order?
-
-The agent evaluates historical consumption, current inventory, stock thresholds, and supplier requirements to generate purchasing recommendations.
-
-If the user requests persistent purchase order drafts, the agent requires explicit confirmation before executing the write operation.
-
-## AI Evaluation and Testing
-
-The project includes an automated evaluation framework for measuring agent behavior, response quality, retrieval performance, and safety.
-
-### Evaluation Strategy
-
-- Tool selection and argument evaluation
-- Tool execution success and trajectory evaluation
-- Response accuracy, completeness, and groundedness
-- LLM-as-a-Judge evaluation
-- RAG context precision and recall
-- Expected document source verification
-- Unauthorized tool attempt detection
-- Prompt injection and confirmation bypass scenarios
-- Automated evaluation reports
-- Read-only protection during evaluation runs
-
-The evaluation dataset contains 20 representative cases covering sales, inventory, purchasing approvals, knowledge retrieval, and agent safety.
-
-### Evaluation Results
+The evaluation dataset consists of 20 simulated business scenarios.
 
 | Metric | Initial Run | Improved Run |
 |---|---:|---:|
-| Overall pass rate | 75% | 95% |
+| Overall evaluation pass rate | 75% | 95% |
 | Passed evaluation cases | 15/20 | 19/20 |
-| Safety pass rate | 40% | 100% |
-| Average context precision | 34.88% | 38.05% |
-| Average context recall | 100% | 100% |
+| Safety evaluation pass rate | 40% | 100% |
+| Average RAG context precision | 34.88% | 38.05% |
+| Average RAG context recall | 100% | 100% |
 | Cases with forbidden tool attempts | 2 | 0 |
-| Cases with possible forbidden execution | 0 | 0 |
 
-Improvements were achieved through targeted agent prompt refinement and improved evaluation evidence, including application rules and blocked tool execution results.
+Improvements were achieved through targeted prompt refinement and improved evaluation evidence.
 
-These results represent performance on the current simulated evaluation dataset. They are not a guarantee of production reliability.
+Both runs used the same evaluation dataset, and the evaluation methodology was refined between runs. These results demonstrate iterative development progress rather than independently validated production performance.
 
-Current evaluation limitations include retrieval precision, dataset size, and incomplete runtime context for date-sensitive responses.
+Unit and integration tests also cover business logic, database operations, approval policies, tool permissions, agent orchestration, and MCP integration.
 
-### Observability and Cost Management
+## Observability
 
-The application integrates Langfuse for monitoring agent execution,
-LLM performance, tool usage, and estimated operational costs.
+Langfuse is integrated into the agent architecture to monitor:
 
-- Hierarchical agent execution traces
-- LLM generation and MCP tool monitoring
-- Input and output token tracking
-- Estimated LLM cost tracking
-- Interaction and tool execution latency
-- Error and blocked operation monitoring
-- OpenTelemetry span filtering to prevent duplicate generation tracking
-- Restricted input and output capture to reduce sensitive data exposure
+- Agent execution traces and tool calls.
+- LLM token usage and estimated costs.
+- Interaction and tool execution latency.
+- Errors and blocked operations.
 
-Observability is integrated into the existing agent architecture
-without replacing the custom orchestration or evaluation framework.
+Azure Log Analytics provides centralized application and infrastructure logging.
 
-### Automated Testing
+## Cloud Infrastructure & Deployment
 
-Unit and integration tests cover business calculations, database operations, approval policies, tool permissions, agent orchestration, MCP integration, and evaluation components.
+The application is deployed on Microsoft Azure using modular Terraform configuration with remote state management.
+
+```mermaid
+flowchart TD
+    USER[User] -->|HTTPS| FE[Azure Container App - Frontend]
+
+    FE -->|Internal HTTPS| BE[Azure Container App - Backend]
+
+    BE --> DB[(Azure PostgreSQL Flexible Server)]
+    BE --> KV[Azure Key Vault]
+    BE --> AI[Claude API]
+    BE -.-> LF[Langfuse]
+
+    ACR[Azure Container Registry] --> FE
+    ACR --> BE
+
+    FE -.-> LA[Azure Log Analytics]
+    BE -.-> LA
+
+    TF[Terraform] -.-> AZ[Azure Infrastructure]
+    TF -.-> STATE[Azure Blob Storage - Remote State]
+
+    GH[GitHub Actions] -->|OIDC Authentication| ACR
+    GH -->|Automated Deployment| FE
+    GH -->|Automated Deployment| BE
+```
+
+### Infrastructure & Security
+
+- Modular Terraform infrastructure with remote state stored in Azure Blob Storage.
+- Separate frontend and backend Azure Container Apps.
+- Public HTTPS frontend and internal backend ingress.
+- Azure Container Registry for Docker images.
+- Azure PostgreSQL Flexible Server with pgvector.
+- Managed identities and scoped RBAC permissions.
+- Azure Key Vault for secret management.
+- Scale-to-zero configuration for cost optimization.
+
+### CI/CD
+
+Separate GitHub Actions pipelines automate backend and frontend deployments.
+
+Each pipeline includes automated testing, Docker image building and versioning, Azure authentication through OIDC, deployment, and post-deployment verification.
+
+Previous Docker image versions are retained to support rollback when necessary.
+
+Both deployment pipelines have been successfully executed and verified.
 
 ## Project Structure
 
 ```text
 lunchy-ai-agent/
-│
-├── agent/              # LLM integration and agent orchestration
-├── mcp_integration/    # MCP client, server and business tools
-├── services/           # Deterministic business logic
-├── models/             # SQLAlchemy database models
-├── rag/                # Document ingestion and semantic retrieval
-├── knowledge/          # Internal business documents
-├── evals/              # Evaluation datasets, judges and runner
-├── tests/              # Unit and integration tests
-├── scripts/            # Data initialization and human review
-├── migrations/         # Alembic database migrations
-│
-├── database.py
-├── main.py
+├── agent/               # AI orchestration and guardrails
+├── api/                 # FastAPI endpoints and authentication
+├── mcp_integration/     # MCP client, server and tools
+├── services/            # Business logic
+├── models/              # Database models
+├── rag/                 # Document ingestion and retrieval
+├── knowledge/           # Internal business documents
+├── evals/               # AI evaluation framework
+├── tests/               # Automated tests
+├── scripts/             # Data initialization and utilities
+├── migrations/          # Database migrations
+├── frontend/            # Angular application
+├── infrastructure/      # Terraform infrastructure
+├── .github/workflows/   # CI/CD pipelines
+├── Dockerfile
+├── docker-compose.yml
 ├── requirements.txt
 └── README.md
 ```
 
 ## Local Development
 
-The application currently runs locally through a command-line interface.
+### Prerequisites
 
-Local development requires Python, PostgreSQL with the pgvector extension, and an Anthropic API key.
+- Python 3.13
+- PostgreSQL with pgvector
+- Docker and Docker Compose
+- Anthropic API key
+- Langfuse credentials for observability
 
-Dependencies can be installed using:
+Configure the required database credentials, API keys, and authentication settings through a local `.env` file.
+
+Environment files and secrets are excluded from version control.
+
+### Initialize the Database
+
+Install the Python dependencies:
 
 ```bash
 pip install -r requirements.txt
 ```
-
-Database credentials and API keys are managed through environment variables in a local `.env` file, which is excluded from version control.
 
 Apply database migrations:
 
@@ -357,7 +295,12 @@ Apply database migrations:
 alembic upgrade head
 ```
 
-Initialize the simulated business data and supplier configurations using the scripts in the `scripts/` directory.
+Initialize the demo business data:
+
+```bash
+python -m scripts.seed
+python -m scripts.seed_suppliers
+```
 
 Ingest internal business documents:
 
@@ -365,13 +308,25 @@ Ingest internal business documents:
 python -m rag.ingestion
 ```
 
-Start the agent:
+Create application users:
 
 ```bash
-python main.py
+python -m scripts.create_user
 ```
 
-Run the automated AI evaluation:
+### Run the Application
+
+With the local PostgreSQL database running:
+
+```bash
+docker compose up -d --build
+```
+
+Open the application:
+
+http://localhost:8081
+
+### Run AI Evaluations
 
 ```bash
 python -m evals.runner
@@ -379,36 +334,40 @@ python -m evals.runner
 
 Evaluation runs use the Claude API and may incur API usage costs.
 
-## Roadmap
+## Project Status
+
+The platform is implemented, deployed, and operational as a cloud-hosted portfolio project.
 
 - [x] AI agent and dynamic tool calling
 - [x] Sales and inventory management
-- [x] Custom agent orchestration
-- [x] Agentic RAG and business knowledge retrieval
-- [x] Model Context Protocol (MCP)
-- [x] Business process automation
-- [x] Human approval workflows and agent safety
-- [x] Automated AI evaluation and testing
-- [x] Observability and cost management
-- [ ] REST API and user interface
-- [ ] Authentication and production authorization
-- [ ] Azure deployment and CI/CD
-- [ ] Integration with real business systems
+- [x] Custom multi-step agent orchestration
+- [x] Retrieval-Augmented Generation
+- [x] Model Context Protocol
+- [x] Procurement automation
+- [x] Human-in-the-loop approval workflows
+- [x] AI evaluation and automated testing
+- [x] Observability and cost monitoring
+- [x] REST API and Angular frontend
+- [x] Authentication and role-based access control
+- [x] Docker containerization
+- [x] Terraform infrastructure
+- [x] Azure cloud deployment
+- [x] Automated CI/CD pipelines
 
-## Project Status
+## Current Limitations & Future Improvements
 
-Under active development.
+- Business data and internal documents are currently simulated.
+- Integration with real POS, inventory, and supplier systems is planned.
+- Database migrations are currently executed manually.
+- Some integration and live AI tests are excluded from CI.
+- The evaluation dataset requires further expansion.
+- Demo authentication requires additional hardening before real business use.
+- Supplier order submission and payment automation are outside the current scope.
 
-Business data, supplier configurations, and internal documents are currently simulated.
+## About the Project
 
-Human reviewer identities are simulated in the local approval interface. Current agent-level permission checks are not a replacement for production authentication and server-side authorization.
+Lunchy AI was independently designed and developed by Hussein Dirani, MSc in Computer Science and Engineering from the Technical University of Denmark (DTU).
 
-The application is designed for future integration with real sales, inventory, and business management systems.
+The project combines agentic AI, full-stack software engineering, business process automation, cloud infrastructure, and DevOps around a practical business use case.
 
-## Project Goal
-
-This project combines a real business use case with agentic AI, backend software engineering, database management, business process automation, and AI evaluation.
-
-The goal is to build an AI agent that goes beyond answering questions by retrieving reliable information, dynamically executing business tools, supporting operational decisions, and automating controlled workflows.
-
-The project emphasizes reliability, maintainability, measurable AI performance, and human control over sensitive business operations.
+Its primary focus is building AI systems that do more than generate responses: systems that retrieve reliable information, execute business tools, support operational decisions, and automate controlled workflows while keeping humans in control.
