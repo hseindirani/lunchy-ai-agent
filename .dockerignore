@@ -21,3 +21,12 @@ tests/
 *.log
 .vscode/
 .idea/
+
+# Terraform infrastructure
+infrastructure/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+tfplan
