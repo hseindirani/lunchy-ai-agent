@@ -133,7 +133,7 @@ module "backend_container_app" {
     JWT_EXPIRATION_MINUTES = "480"
     AUTH_COOKIE_SECURE     = "true"
 
-    APP_ORIGIN = "https://${module.frontend_container_app.fqdn}"
+    APP_ORIGIN = "https://ca-${var.project_name}-frontend-${var.environment}.${module.container_app_environment.default_domain}"
   }
 
   key_vault_secrets = {
@@ -166,17 +166,22 @@ module "frontend_container_app" {
   container_app_environment_id = module.container_app_environment.id
 
   container_name = "frontend"
-  image          = "mcr.microsoft.com/azuredocs/containerapps-helloworld:latest"
+  image          = "${module.container_registry.login_server}/lunchy-frontend:3f86740"
 
   cpu          = 0.25
   memory       = "0.5Gi"
   min_replicas = 0
   max_replicas = 2
 
-  identity_id = module.frontend_identity.id
+  identity_id     = module.frontend_identity.id
+  registry_server = module.container_registry.login_server
 
   target_port      = 80
   external_enabled = true
+
+  environment_variables = {
+    BACKEND_URL = "https://${module.backend_container_app.fqdn}"
+  }
 
   depends_on = [
     azurerm_role_assignment.frontend_acr_pull
