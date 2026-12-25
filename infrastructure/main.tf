@@ -94,17 +94,63 @@ module "backend_container_app" {
   container_app_environment_id = module.container_app_environment.id
 
   container_name = "backend"
-  image          = "mcr.microsoft.com/azuredocs/containerapps-helloworld:latest"
+  image          = "${module.container_registry.login_server}/lunchy-backend:7f694b8"
 
   cpu          = 1
   memory       = "2Gi"
   min_replicas = 0
   max_replicas = 2
 
-  identity_id = module.backend_identity.id
+  identity_id     = module.backend_identity.id
+  registry_server = module.container_registry.login_server
 
-  target_port      = 80
+  target_port      = 8000
   external_enabled = false
+
+  health_probes_enabled = true
+
+  environment_variables = {
+    DB_HOST       = module.postgresql.fqdn
+    DB_PORT       = "5432"
+    DB_NAME       = module.postgresql.database_name
+    DB_USER       = "lunchyapp"
+    DB_SSLMODE    = "verify-full"
+    PGSSLROOTCERT = "/etc/ssl/certs/ca-certificates.crt"
+
+    ANTHROPIC_MODEL       = "claude-haiku-5-5"
+    ANTHROPIC_MAX_TOKENS  = "3000"
+    ANTHROPIC_TIMEOUT     = "30"
+    ANTHROPIC_MAX_RETRIES = "2"
+
+    AGENT_MAX_ITERATIONS    = "5"
+    AGENT_MAX_INPUT_LENGTH  = "2000"
+    AGENT_MAX_HISTORY_TURNS = "10"
+    AGENT_MAX_TOOL_CALLS    = "10"
+
+    LANGFUSE_BASE_URL = "https://cloud.langfuse.com"
+
+    JWT_ALGORITHM          = "HS256"
+    JWT_EXPIRATION_MINUTES = "480"
+    AUTH_COOKIE_SECURE     = "true"
+
+    APP_ORIGIN = "https://${module.frontend_container_app.fqdn}"
+  }
+
+  key_vault_secrets = {
+    anthropic-api-key       = "${module.key_vault.vault_uri}secrets/anthropic-api-key"
+    jwt-secret-key          = "${module.key_vault.vault_uri}secrets/jwt-secret-key"
+    langfuse-public-key     = "${module.key_vault.vault_uri}secrets/langfuse-public-key"
+    langfuse-secret-key     = "${module.key_vault.vault_uri}secrets/langfuse-secret-key"
+    postgresql-app-password = "${module.key_vault.vault_uri}secrets/postgresql-app-password"
+  }
+
+  secret_environment_variables = {
+    ANTHROPIC_API_KEY   = "anthropic-api-key"
+    JWT_SECRET_KEY      = "jwt-secret-key"
+    LANGFUSE_PUBLIC_KEY = "langfuse-public-key"
+    LANGFUSE_SECRET_KEY = "langfuse-secret-key"
+    DB_PASSWORD         = "postgresql-app-password"
+  }
 
   depends_on = [
     azurerm_role_assignment.backend_acr_pull,
