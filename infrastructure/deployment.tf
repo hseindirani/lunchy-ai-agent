@@ -12,5 +12,5 @@ resource "azurerm_federated_identity_credential" "github_actions" {
 
   issuer   = "https://token.actions.githubusercontent.com"
   audience = ["api://AzureADTokenExchange"]
-  subject  = "repo:hseindirani/lunchy-ai-agent:ref:refs/heads/main"
+  subject  = "repo:hseindirani@147659316/lunchy-ai-agent@1496318491:ref:refs/heads/main"
 }
